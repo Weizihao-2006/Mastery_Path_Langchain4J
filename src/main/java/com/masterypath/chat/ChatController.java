@@ -1,5 +1,7 @@
 package com.masterypath.chat;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.masterypath.learning.dto.QuestionCard;
 import com.masterypath.learning.service.LearningService;
 
 import jakarta.validation.Valid;
@@ -26,6 +28,7 @@ public class ChatController {
 
     private final TutorAssistant assistant;
     private final LearningService learningService;
+    private final ObjectMapper objectMapper;
 
     /**
      * 一轮对话：SSE 流式返回 token，结束后把 user / assistant 两条消息落库。
@@ -50,9 +53,13 @@ public class ChatController {
                     try {
                         learningService.recordMessage(sessionId, "user", request.message());
                         learningService.recordMessage(sessionId, "assistant", answer.toString());
+                        QuestionCard card = learningService.latestUnansweredQuestion(sessionId);
+                        if (card != null) {
+                            send(emitter, "question", objectMapper.writeValueAsString(card));
+                        }
                         send(emitter, "done", answer.toString());
                         emitter.complete();
-                    } catch (RuntimeException e) {
+                    } catch (Exception e) {
                         emitter.completeWithError(e);
                     }
                 })

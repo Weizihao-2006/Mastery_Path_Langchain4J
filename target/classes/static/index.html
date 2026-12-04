@@ -101,6 +101,22 @@
   .bubble { max-width: 760px; padding: 10px 14px; border-radius: 12px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
   .bubble.user { align-self: flex-end; background: var(--user); }
   .bubble.assistant { align-self: flex-start; background: var(--assistant); border: 1px solid var(--line); }
+  .question-card {
+    align-self: flex-start;
+    width: min(760px, 100%);
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 14px 16px;
+    background: #fbfdff;
+  }
+  .question-card h3 { margin: 0 0 8px; font-size: 13px; color: var(--accent); }
+  .question-card .prompt { line-height: 1.7; margin-bottom: 10px; white-space: pre-wrap; }
+  .question-card .option { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; font-size: 14px; }
+  .question-card .answer-input { width: 100%; margin-bottom: 8px; }
+  .question-result { margin-top: 10px; font-size: 13px; line-height: 1.6; }
+  .question-result.correct { color: #1a7f37; }
+  .question-result.incorrect { color: #cf222e; }
+  .question-result.ungraded { color: #9a6700; }
   .composer { display: flex; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--line); background: var(--panel); }
   .composer textarea { flex: 1; resize: none; height: 54px; }
   .session-bar { padding: 10px 20px; border-bottom: 1px solid var(--line); background: var(--panel); font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; gap: 12px; }
@@ -295,6 +311,7 @@
     setSessionLabel(`学习会话 · ${session.mode}`);
     $("messages").replaceChildren();
     setChatEnabled(true);
+    await loadLatestQuestion();
     $("message").focus();
   });
 
@@ -303,6 +320,72 @@
     $("messages").appendChild(bubble);
     $("messages").scrollTop = $("messages").scrollHeight;
     return bubble;
+  }
+
+  function renderQuestion(card) {
+    const box = el("div", "question-card");
+    box.appendChild(el("h3", "", "小测验"));
+    box.appendChild(el("div", "prompt", card.prompt));
+
+    let getAnswer;
+    if (card.type === "choice" && card.options.length > 0) {
+      const name = `q-${card.id}`;
+      for (const option of card.options) {
+        const row = el("label", "option");
+        const radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = name;
+        radio.value = option.label;
+        row.appendChild(radio);
+        row.appendChild(el("span", "", `${option.label}. ${option.body}`));
+        box.appendChild(row);
+      }
+      getAnswer = () => {
+        const checked = box.querySelector(`input[name="${name}"]:checked`);
+        return checked ? checked.value : "";
+      };
+    } else {
+      const input = el("input", "answer-input");
+      input.type = "text";
+      input.placeholder = "输入你的答案";
+      box.appendChild(input);
+      getAnswer = () => input.value.trim();
+    }
+
+    const submit = el("button", "", "提交答案");
+    submit.type = "button";
+    const resultBox = el("div", "question-result");
+    submit.addEventListener("click", async () => {
+      const answer = getAnswer();
+      if (!answer) return;
+      submit.disabled = true;
+      try {
+        const result = await api(
+          `/api/sessions/${state.sessionId}/questions/${card.id}/attempts`, {
+            method: "POST",
+            body: JSON.stringify({ answer })
+          });
+        resultBox.className = `question-result ${result.result}`;
+        resultBox.textContent =
+          `判分：${result.result}（掌握度 ${Math.round(result.masteryAfter * 100)}%）`
+          + (result.explanation ? `\n${result.explanation}` : "");
+      } catch (error) {
+        resultBox.className = "question-result ungraded";
+        resultBox.textContent = `提交失败：${error.message}`;
+        submit.disabled = false;
+      }
+    });
+    box.appendChild(submit);
+    box.appendChild(resultBox);
+    $("messages").appendChild(box);
+    $("messages").scrollTop = $("messages").scrollHeight;
+  }
+
+  async function loadLatestQuestion() {
+    if (!state.sessionId) return;
+    const response = await fetch(`/api/sessions/${state.sessionId}/question`);
+    if (!response.ok || response.status === 204) return;
+    renderQuestion(await response.json());
   }
 
   async function sendMessage(event) {
@@ -344,6 +427,12 @@
           if (name === "token") {
             assistantBubble.textContent += data;
             $("messages").scrollTop = $("messages").scrollHeight;
+          } else if (name === "question") {
+            try {
+              renderQuestion(JSON.parse(data));
+            } catch (error) {
+              console.error("invalid question event", error);
+            }
           } else if (name === "done") {
             assistantBubble.textContent = data;
           }

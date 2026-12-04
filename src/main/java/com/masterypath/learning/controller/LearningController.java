@@ -3,6 +3,7 @@ package com.masterypath.learning.controller;
 import jakarta.validation.Valid;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -64,5 +65,18 @@ public class LearningController {
     @GetMapping("/sessions/{sessionId}/messages")
     public List<MessageView> getMessages(@PathVariable String sessionId) {
         return learningService.history(sessionId);
+    }
+
+    @GetMapping("/sessions/{sessionId}/question")
+    public ResponseEntity<QuestionCard> getLatestQuestion(@PathVariable String sessionId) {
+        QuestionCard card = learningService.latestUnansweredQuestion(sessionId);
+        return card == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(card);
+    }
+
+    @PostMapping("/sessions/{sessionId}/questions/{questionId}/attempts")
+    public AttemptResult submitAnswer(@PathVariable String sessionId,
+                                      @PathVariable String questionId,
+                                      @Valid @RequestBody AttemptRequest request) {
+        return learningService.submitAnswer(sessionId, questionId, request.answer());
     }
 }

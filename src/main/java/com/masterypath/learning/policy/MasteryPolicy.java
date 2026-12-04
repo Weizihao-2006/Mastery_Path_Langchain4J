@@ -1,0 +1,32 @@
+package com.masterypath.learning.policy;
+
+/**
+ * 掌握度更新规则（纯函数）。
+ *
+ * <p>当前是占位规则：答对 +0.2，答错 -0.1，达到 0.8 视为掌握。
+ * 后续可以替换成更正式的模型，而不影响调用方。
+ */
+public final class MasteryPolicy {
+
+    public static final double PASS_THRESHOLD = 0.8;
+    public static final double CORRECT_GAIN = 0.2;
+    public static final double INCORRECT_LOSS = 0.1;
+
+    public record Update(double mastery, boolean mastered) {
+    }
+
+    private MasteryPolicy() {
+    }
+
+    public static Update apply(double currentMastery, String result) {
+        return switch (result) {
+            case "correct" -> {
+                double next = Math.min(1.0, currentMastery + CORRECT_GAIN);
+                yield new Update(next, next >= PASS_THRESHOLD);
+            }
+            case "incorrect" -> new Update(
+                    Math.max(0.0, currentMastery - INCORRECT_LOSS), false);
+            default -> new Update(currentMastery, currentMastery >= PASS_THRESHOLD);
+        };
+    }
+}

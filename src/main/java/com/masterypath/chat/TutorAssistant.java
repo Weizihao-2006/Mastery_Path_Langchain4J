@@ -5,8 +5,13 @@ import dev.langchain4j.service.SystemMessage;
 import dev.langchain4j.service.TokenStream;
 import dev.langchain4j.service.UserMessage;
 import dev.langchain4j.service.spring.AiService;
+import dev.langchain4j.service.spring.AiServiceWiringMode;
 
-@AiService
+@AiService(
+        wiringMode = AiServiceWiringMode.EXPLICIT,
+        streamingChatModel = "openAiStreamingChatModel",
+        chatMemoryProvider = "chatMemoryProvider",
+        tools = "learningTools")
 public interface TutorAssistant {
 
     @SystemMessage("""
@@ -19,6 +24,12 @@ public interface TutorAssistant {
             4. 不直接给作业或考试答案，先引导学习者说出自己的思路。
             5. 不确定时明确说不知道，不要编造。
             6. 用中文回答；数学公式用 LaTeX，行内用 $...$，独立公式用 $$...$$。
+
+            工具规则：
+            - 想检验学习者是否理解时，调用 createQuestion 出题，不要只在正文里手写题目。
+            - 出题后只告诉学习者题目已准备好，不要泄露标准答案或解析。
+            - 学习者提交答案后，必须调用 gradeAnswer 判分，再根据判分结果讲解。
+            - 不要自己编造判分结果。
             """)
     TokenStream chat(@MemoryId String sessionId, @UserMessage String message);
 }
