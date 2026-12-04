@@ -1,0 +1,29 @@
+# Build output
+target/
+*.class
+
+# Local data (SQLite, uploads, indexes)
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Local secrets / overrides (never commit API keys or passwords)
+application-local.yml
+application-local.yaml
+.env
+.env.*
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
