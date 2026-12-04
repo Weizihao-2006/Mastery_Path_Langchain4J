@@ -9,4 +9,6 @@ import java.util.List;
 public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> {
 
     List<ChatMessage> findBySessionIdOrderByIdAsc(String sessionId);
+
+    void deleteBySessionId(String sessionId);
 }

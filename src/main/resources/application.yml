@@ -1,4 +1,6 @@
 spring:
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
   application:
     name: masterypath-lc4j
   datasource:
@@ -16,6 +18,16 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      password:
+      database: 0
+
+masterypath:
+  memory:
+    redis-ttl-days: 30
 
 server:
   port: 8080
@@ -23,7 +35,7 @@ server:
 langchain4j:
   open-ai:
     streaming-chat-model:
-      base-url: https://agi.tongji.edu.cn/v1
-      api-key: sk-3a602673c9f9ffcc145b18bd721ddbd9
-      model-name: DeepSeek-V4.1-Flash
+      base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+      api-key: ${OPENAI_API_KEY:}
+      model-name: ${OPENAI_MODEL:gpt-4.1-mini}
       temperature: 0.4

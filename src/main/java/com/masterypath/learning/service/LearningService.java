@@ -122,6 +122,7 @@ public class LearningService {
                 .toList();
     }
 
+    /** 持久化完整聊天记录；模型上下文由 Redis ChatMemoryStore 单独维护。 */
     @Transactional
     public void recordMessage(String sessionId, String role, String content) {
         messageRepository.save(ChatMessage.of(sessionId, role, content));
