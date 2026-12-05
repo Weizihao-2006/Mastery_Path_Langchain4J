@@ -146,7 +146,10 @@
     <div id="map-panel" hidden>
       <h2>知识地图</h2>
       <div id="modules" class="stack"></div>
-      <button id="add-module" class="secondary" type="button">+ 模块</button>
+      <div class="row">
+        <button id="generate-outline" class="secondary" type="button">生成知识地图</button>
+        <button id="add-module" class="secondary" type="button">+ 模块</button>
+      </div>
     </div>
   </aside>
 
@@ -231,6 +234,7 @@
 
   function renderMap(path) {
     $("map-panel").hidden = false;
+    $("generate-outline").hidden = path.modules.length > 0;
     const box = $("modules");
     box.replaceChildren();
     if (path.modules.length === 0) {
@@ -283,6 +287,23 @@
       body: JSON.stringify({ title })
     });
     await refreshPath();
+  });
+
+  $("generate-outline").addEventListener("click", async () => {
+    if (!state.pathId) return;
+    const button = $("generate-outline");
+    const original = button.textContent;
+    button.disabled = true;
+    button.textContent = "生成中…";
+    try {
+      await api(`/api/paths/${state.pathId}/outline/generate`, { method: "POST" });
+      await refreshPath();
+    } catch (error) {
+      alert(`生成失败：${error.message}`);
+    } finally {
+      button.disabled = false;
+      button.textContent = original;
+    }
   });
 
   async function addKnowledgePoint(moduleId) {

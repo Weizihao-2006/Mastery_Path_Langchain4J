@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 import com.masterypath.learning.dto.*;
+import com.masterypath.learning.outline.OutlineService;
 import com.masterypath.learning.service.LearningService;
 
 @RestController
@@ -22,10 +23,16 @@ import com.masterypath.learning.service.LearningService;
 public class LearningController {
 
     private final LearningService learningService;
+    private final OutlineService outlineService;
 
     @PostMapping("/paths")
     public PathView createPath(@Valid @RequestBody CreatePathRequest request) {
         return learningService.createPath(request.topic(), request.goal());
+    }
+
+    @PostMapping("/paths/{pathId}/outline/generate")
+    public PathView generateOutline(@PathVariable String pathId) {
+        return outlineService.generate(pathId);
     }
 
     @GetMapping("/paths")
