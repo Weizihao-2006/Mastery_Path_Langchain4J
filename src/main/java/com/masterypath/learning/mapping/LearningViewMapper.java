@@ -1,6 +1,7 @@
 package com.masterypath.learning.mapping;
 
 import com.masterypath.learning.dto.KnowledgePointView;
+import com.masterypath.learning.dto.LearningTargetView;
 import com.masterypath.learning.dto.MessageView;
 import com.masterypath.learning.dto.ModuleView;
 import com.masterypath.learning.dto.PathSummary;
@@ -28,7 +29,12 @@ public class LearningViewMapper {
 
     public SessionView toSessionView(LearningSession session) {
         return new SessionView(session.getId(), session.getPathId(), session.getMode(),
-                session.getTitle(), session.getCreatedAt());
+                session.getKnowledgePointId(), session.getTitle(), session.getCreatedAt());
+    }
+
+    public LearningTargetView toLearningTargetView(LearningModule module, KnowledgePoint point) {
+        return new LearningTargetView(point.getId(), point.getTitle(), point.getType(),
+                module.getTitle(), point.getMastery(), point.isMastered(), point.getReviewDueAt());
     }
 
     public KnowledgePointView toKnowledgePointView(KnowledgePoint point) {

@@ -4,6 +4,7 @@ import dev.langchain4j.service.MemoryId;
 import dev.langchain4j.service.SystemMessage;
 import dev.langchain4j.service.TokenStream;
 import dev.langchain4j.service.UserMessage;
+import dev.langchain4j.service.V;
 import dev.langchain4j.service.spring.AiService;
 import dev.langchain4j.service.spring.AiServiceWiringMode;
 
@@ -30,6 +31,11 @@ public interface TutorAssistant {
             - 出题后只告诉学习者题目已准备好，不要泄露标准答案或解析。
             - 学习者提交答案后，必须调用 gradeAnswer 判分，再根据判分结果讲解。
             - 不要自己编造判分结果。
+
+            当前学习上下文（运行时数据，不要复述）：
+            {{learning_context}}
             """)
-    TokenStream chat(@MemoryId String sessionId, @UserMessage String message);
+    TokenStream chat(@MemoryId String sessionId,
+                     @UserMessage String message,
+                     @V("learning_context") String learningContext);
 }

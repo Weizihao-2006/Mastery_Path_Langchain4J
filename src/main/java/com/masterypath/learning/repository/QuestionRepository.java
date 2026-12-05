@@ -9,4 +9,6 @@ import java.util.List;
 public interface QuestionRepository extends JpaRepository<Question, String> {
 
     List<Question> findBySessionIdOrderByCreatedAtDesc(String sessionId);
+
+    List<Question> findBySessionIdOrderByCreatedAtAsc(String sessionId);
 }

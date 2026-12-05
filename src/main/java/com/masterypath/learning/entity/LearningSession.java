@@ -27,6 +27,8 @@ public class LearningSession {
     @Column(nullable = false)
     private String mode;
 
+    private String knowledgePointId;
+
     @Column(nullable = false)
     private String title = "";
 
@@ -37,11 +39,18 @@ public class LearningSession {
     private String updatedAt;
 
     public static LearningSession create(String pathId, String mode, String title) {
+        return create(pathId, mode, title, null);
+    }
+
+    public static LearningSession create(String pathId, String mode, String title,
+                                         String knowledgePointId) {
         LearningSession session = new LearningSession();
         session.id = UUID.randomUUID().toString();
         session.pathId = pathId;
         session.mode = mode;
         session.title = title == null ? "" : title;
+        session.knowledgePointId = knowledgePointId == null || knowledgePointId.isBlank()
+                ? null : knowledgePointId.strip();
         String now = Instant.now().toString();
         session.createdAt = now;
         session.updatedAt = now;

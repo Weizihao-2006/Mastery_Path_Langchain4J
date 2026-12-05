@@ -40,11 +40,13 @@ public class ChatController {
     public SseEmitter turn(@PathVariable String sessionId,
                            @Valid @RequestBody ChatRequest request) {
         learningService.requireSession(sessionId);
+        learningService.ensureSessionKnowledgePoint(sessionId);
 
         SseEmitter emitter = new SseEmitter(STREAM_TIMEOUT_MS);
         StringBuilder answer = new StringBuilder();
 
-        assistant.chat(sessionId, request.message())
+        assistant.chat(sessionId, request.message(),
+                        learningService.sessionContext(sessionId))
                 .onPartialResponse(token -> {
                     answer.append(token);
                     send(emitter, "token", token);

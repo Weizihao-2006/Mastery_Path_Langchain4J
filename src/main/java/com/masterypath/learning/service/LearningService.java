@@ -91,15 +91,29 @@ public class LearningService {
     }
 
     @Transactional
-    public SessionView createSession(String pathId, String mode) {
+    public SessionView createSession(String pathId, String mode, String knowledgePointId) {
         requirePath(pathId);
         String normalized = mode == null || mode.isBlank() ? "study" : mode.strip().toLowerCase();
         if (!MODES.contains(normalized)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "mode must be one of: outline, study, review");
         }
+        String resolvedKnowledgePointId = validateKnowledgePoint(pathId, knowledgePointId);
+        if (resolvedKnowledgePointId == null) {
+            LearningTargetView next = nextTarget(pathId);
+            resolvedKnowledgePointId = next == null ? null : next.knowledgePointId();
+        }
+        if (resolvedKnowledgePointId != null) {
+            LearningSession existing = sessionRepository
+                    .findFirstByPathIdAndKnowledgePointIdAndModeOrderByCreatedAtDesc(
+                            pathId, resolvedKnowledgePointId, normalized)
+                    .orElse(null);
+            if (existing != null) {
+                return viewMapper.toSessionView(existing);
+            }
+        }
         LearningSession session = sessionRepository.save(
-                LearningSession.create(pathId, normalized, ""));
+                LearningSession.create(pathId, normalized, "", resolvedKnowledgePointId));
         return viewMapper.toSessionView(session);
     }
 
@@ -112,6 +126,25 @@ public class LearningService {
         return sessionRepository.findById(sessionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "session not found: " + sessionId));
+    }
+
+    /**
+     * 旧会话可能没有绑定知识点（例如 Day 4 之前创建的会话）。
+     * 下一轮对话前自动补上「当前最该学的点」，否则出题和判分无法归属。
+     */
+    @Transactional
+    public void ensureSessionKnowledgePoint(String sessionId) {
+        LearningSession session = requireSession(sessionId);
+        if (session.getKnowledgePointId() != null && !session.getKnowledgePointId().isBlank()) {
+            return;
+        }
+        LearningTargetView next = nextTarget(session.getPathId());
+        if (next == null) {
+            return;
+        }
+        session.setKnowledgePointId(next.knowledgePointId());
+        session.setUpdatedAt(Instant.now().toString());
+        sessionRepository.save(session);
     }
 
     @Transactional(readOnly = true)
@@ -128,8 +161,69 @@ public class LearningService {
         messageRepository.save(ChatMessage.of(sessionId, role, content));
     }
 
+    /** 给导师的运行时上下文：路径、当前模块、当前知识点与掌握度。 */
+    @Transactional(readOnly = true)
+    public String sessionContext(String sessionId) {
+        LearningSession session = requireSession(sessionId);
+        LearningPath path = requirePath(session.getPathId());
+        String goal = path.getGoal() == null || path.getGoal().isBlank()
+                ? "未指定" : path.getGoal();
+        String base = "学习路径：" + path.getTopic() + "；目标：" + goal + "。";
+        if (session.getKnowledgePointId() == null || session.getKnowledgePointId().isBlank()) {
+            return base + " 当前未绑定具体知识点，请围绕路径目标引导。";
+        }
+        KnowledgePoint point = knowledgePointRepository
+                .findById(session.getKnowledgePointId()).orElse(null);
+        if (point == null) {
+            return base + " 当前知识点已不存在。";
+        }
+        LearningModule module = moduleRepository.findById(point.getModuleId()).orElse(null);
+        return base + " 当前模块：" + (module == null ? "未知" : module.getTitle())
+                + "；当前知识点：" + point.getTitle()
+                + "；类型：" + point.getType()
+                + "；掌握度：" + Math.round(point.getMastery() * 100) + "%。";
+    }
+
+    /** 下一个要学的知识点：未掌握中掌握度最低的那个。 */
+    @Transactional(readOnly = true)
+    public LearningTargetView nextTarget(String pathId) {
+        requirePath(pathId);
+        LearningTargetView best = null;
+        for (LearningModule module : moduleRepository.findByPathIdOrderBySortOrderAsc(pathId)) {
+            for (KnowledgePoint point : knowledgePointRepository
+                    .findByModuleIdOrderByCreatedAtAsc(module.getId())) {
+                if (point.isMastered()) {
+                    continue;
+                }
+                if (best == null || point.getMastery() < best.mastery()) {
+                    best = viewMapper.toLearningTargetView(module, point);
+                }
+            }
+        }
+        return best;
+    }
+
+    /** 已到复习时间的知识点，按到期时间从早到晚。 */
+    @Transactional(readOnly = true)
+    public List<LearningTargetView> reviewTargets(String pathId) {
+        requirePath(pathId);
+        String now = Instant.now().toString();
+        List<LearningTargetView> targets = new java.util.ArrayList<>();
+        for (LearningModule module : moduleRepository.findByPathIdOrderBySortOrderAsc(pathId)) {
+            for (KnowledgePoint point : knowledgePointRepository
+                    .findByModuleIdOrderByCreatedAtAsc(module.getId())) {
+                if (point.getReviewDueAt() != null
+                        && point.getReviewDueAt().compareTo(now) <= 0) {
+                    targets.add(viewMapper.toLearningTargetView(module, point));
+                }
+            }
+        }
+        targets.sort((left, right) -> left.reviewDueAt().compareTo(right.reviewDueAt()));
+        return targets;
+    }
+
     @Transactional
-    public Question createQuestion(String sessionId, String knowledgePointId, String type,
+    public Question createQuestion(String sessionId, String type,
                                    String prompt, String optionsJson, String expectedAnswer,
                                    String explanation) {
         LearningSession session = requireSession(sessionId);
@@ -156,8 +250,15 @@ public class LearningService {
                         "expected_answer must be one of the option labels");
             }
         }
-        return questionRepository.save(Question.create(session.getPathId(), sessionId, knowledgePointId,
-                normalizedType, prompt, optionsJson, expectedAnswer, explanation));
+        String resolvedKnowledgePointId = validateKnowledgePoint(
+                session.getPathId(), session.getKnowledgePointId());
+        if (resolvedKnowledgePointId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "question needs a knowledge point; start a session from a knowledge point");
+        }
+        return questionRepository.save(Question.create(session.getPathId(), sessionId,
+                resolvedKnowledgePointId, normalizedType, prompt, optionsJson,
+                expectedAnswer, explanation));
     }
 
     @Transactional(readOnly = true)
@@ -169,6 +270,25 @@ public class LearningService {
             }
         }
         return null;
+    }
+
+    /** 会话里的题目历史：已答题带判分结果，未答题不带答案。 */
+    @Transactional(readOnly = true)
+    public List<QuestionHistoryView> questionHistory(String sessionId) {
+        requireSession(sessionId);
+        List<QuestionHistoryView> history = new java.util.ArrayList<>();
+        for (Question question : questionRepository
+                .findBySessionIdOrderByCreatedAtAsc(sessionId)) {
+            QuestionAttempt attempt = attemptRepository
+                    .findFirstByQuestionIdOrderByIdDesc(question.getId()).orElse(null);
+            QuestionHistoryView.AttemptView attemptView = attempt == null ? null
+                    : new QuestionHistoryView.AttemptView(
+                            attempt.getAnswer(), attempt.getResult(), question.getExplanation());
+            history.add(new QuestionHistoryView(question.getId(), question.getType(),
+                    question.getPrompt(), questionCardMapper.options(question.getOptionsJson()),
+                    question.getCreatedAt(), attemptView));
+        }
+        return history;
     }
 
     @Transactional
@@ -184,6 +304,15 @@ public class LearningService {
         KnowledgePoint knowledgePoint = question.getKnowledgePointId() == null
                 || question.getKnowledgePointId().isBlank()
                 ? null : knowledgePointRepository.findById(question.getKnowledgePointId()).orElse(null);
+        if (knowledgePoint == null) {
+            // 旧题没有归属时，退回会话当前绑定的知识点，并把题目补上归属。
+            String sessionPointId = requireSession(sessionId).getKnowledgePointId();
+            if (sessionPointId != null && !sessionPointId.isBlank()) {
+                question.setKnowledgePointId(sessionPointId);
+                questionRepository.save(question);
+                knowledgePoint = knowledgePointRepository.findById(sessionPointId).orElse(null);
+            }
+        }
         GradingDecision decision = graderRegistry.grade(question, answer);
 
         if ("ungraded".equals(decision.result())) {
@@ -218,5 +347,23 @@ public class LearningService {
         return pathRepository.findById(pathId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "path not found: " + pathId));
+    }
+
+    /** 空值允许；非空时必须存在且属于该路径。 */
+    private String validateKnowledgePoint(String pathId, String knowledgePointId) {
+        if (knowledgePointId == null || knowledgePointId.isBlank()) {
+            return null;
+        }
+        KnowledgePoint point = knowledgePointRepository.findById(knowledgePointId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "knowledge point not found: " + knowledgePointId));
+        LearningModule module = moduleRepository.findById(point.getModuleId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "module not found: " + point.getModuleId()));
+        if (!pathId.equals(module.getPathId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "knowledge point does not belong to path: " + pathId);
+        }
+        return point.getId();
     }
 }

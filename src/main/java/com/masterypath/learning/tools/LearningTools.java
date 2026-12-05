@@ -28,7 +28,6 @@ public class LearningTools {
             """)
     public String createQuestion(
             @ToolMemoryId String sessionId,
-            @P("知识点 id；不确定时传空字符串") String knowledgePointId,
             @P("题型：choice 或 short") String type,
             @P("题干") String prompt,
             @P("选择题选项 JSON，例如 [{\"label\":\"A\",\"body\":\"...\"}]；short 题传空字符串")
@@ -36,7 +35,7 @@ public class LearningTools {
             @P("标准答案；选择题填选项标签，如 A") String expectedAnswer,
             @P("解析") String explanation) {
         try {
-            Question question = learningService.createQuestion(sessionId, knowledgePointId, type,
+            Question question = learningService.createQuestion(sessionId, type,
                     prompt, optionsJson, expectedAnswer, explanation);
             return "question_id=" + question.getId()
                     + "; 题目已保存。请只告诉学习者题目已准备好，等待作答。";

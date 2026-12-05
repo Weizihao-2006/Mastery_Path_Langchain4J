@@ -3,173 +3,509 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MasteryPath · 第一天</title>
+<title>MasteryPath</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 <style>
   :root {
-    --bg: #f6f7f9;
-    --panel: #ffffff;
-    --ink: #1f2328;
-    --muted: #656d76;
-    --line: #d8dee4;
-    --accent: #2f6feb;
-    --accent-soft: #dde8ff;
-    --user: #eef2f7;
-    --assistant: #ffffff;
+    --bg: #ffffff;
+    --rail: #f9f9f9;
+    --surface: #ffffff;
+    --muted: #f3f4f6;
+    --muted-2: #ececf1;
+    --text: #0d0d0d;
+    --muted-text: #6b6b6b;
+    --border: #e5e5e5;
+    --accent: #10a37f;
+    --accent-soft: #e8f5f0;
+    --danger: #d1242f;
+    --shadow: 0 12px 40px rgba(0, 0, 0, .12);
   }
   * { box-sizing: border-box; }
+  html, body { height: 100%; }
   body {
     margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
     background: var(--bg);
-    color: var(--ink);
-    height: 100vh;
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  [hidden] { display: none !important; }
+  button, input, textarea { font: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .shell { display: flex; height: 100dvh; overflow: hidden; }
+
+  .rail {
+    width: 260px;
+    flex-shrink: 0;
+    background: var(--rail);
+    border-right: 1px solid var(--border);
     display: flex;
     flex-direction: column;
-  }
-  header {
-    padding: 14px 20px;
-    background: var(--panel);
-    border-bottom: 1px solid var(--line);
-    display: flex;
-    align-items: baseline;
-    gap: 12px;
-  }
-  header h1 { font-size: 17px; margin: 0; }
-  header span { color: var(--muted); font-size: 13px; }
-  main {
-    flex: 1;
-    display: grid;
-    grid-template-columns: 360px 1fr;
-    min-height: 0;
-  }
-  aside {
-    border-right: 1px solid var(--line);
-    background: var(--panel);
-    padding: 16px;
+    padding: 14px 10px;
     overflow-y: auto;
   }
-  section.chat {
+  .brand-row { display: flex; align-items: center; gap: 9px; padding: 2px 8px 14px; }
+  .brand-mark {
+    width: 26px; height: 26px; border-radius: 8px;
+    display: grid; place-items: center;
+    background: var(--text); color: #fff;
+    font-size: 13px; font-weight: 700;
+  }
+  .brand-name { font-size: 14px; font-weight: 600; }
+
+  .rail-item, .rail-path {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 0;
+    border-radius: 9px;
+    padding: 8px 10px;
+    background: transparent;
+    color: var(--text);
+    text-align: left;
+    font-size: 13px;
+  }
+  .rail-item:hover, .rail-path:hover { background: var(--muted-2); }
+  .rail-item.active, .rail-path.active { background: var(--muted-2); font-weight: 500; }
+  .rail-section {
+    margin: 16px 10px 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--muted-text);
+  }
+  .rail-paths { display: flex; flex-direction: column; gap: 1px; }
+  .rail-path { color: var(--muted-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rail-path.active { color: var(--text); }
+  .rail-empty { padding: 6px 10px; font-size: 12px; color: var(--muted-text); }
+  .rail-footer { margin-top: auto; padding-top: 14px; }
+  .new-path {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    padding: 9px 10px;
+    text-align: left;
+    font-size: 13px;
+  }
+  .new-path:hover { background: var(--muted); }
+
+  .main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .view { flex: 1; min-height: 0; overflow-y: auto; }
+  #path-view { display: flex; flex-direction: column; overflow: hidden; }
+  .home-inner { max-width: 980px; margin: 0 auto; padding: 56px 24px 48px; }
+  .home-inner h1 { font-size: 28px; font-weight: 600; margin: 0 0 6px; letter-spacing: -.02em; }
+  .sub { color: var(--muted-text); margin: 0 0 28px; }
+
+  .path-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .path-card {
+    text-align: left;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
     display: flex;
     flex-direction: column;
-    min-width: 0;
-    min-height: 0;
+    gap: 6px;
+    transition: box-shadow .15s, transform .15s;
   }
-  h2 { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 18px 0 8px; }
-  h2:first-child { margin-top: 0; }
-  input, textarea, select, button {
-    font: inherit;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 8px 10px;
-    background: #fff;
-    color: var(--ink);
+  .path-card:hover { box-shadow: 0 6px 24px rgba(0,0,0,.06); transform: translateY(-1px); }
+  .path-card-title { font-size: 15px; font-weight: 600; }
+  .path-card-goal { font-size: 12.5px; color: var(--muted-text); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .path-card-meta { font-size: 11.5px; color: var(--muted-text); margin-top: 4px; }
+  .home-empty { color: var(--muted-text); font-size: 13px; padding: 8px 2px 16px; }
+
+  .create-card {
+    margin-top: 32px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 560px;
   }
-  input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
-  button {
-    background: var(--accent);
-    border-color: var(--accent);
+  .create-card h2 { font-size: 14px; font-weight: 600; margin: 0 0 2px; }
+  input, textarea {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13.5px;
+  }
+  input::placeholder, textarea::placeholder { color: var(--muted-text); }
+  input:focus, textarea:focus { border-color: var(--accent); outline: 2px solid var(--accent-soft); outline-offset: 0; }
+
+  button.primary {
+    border: 1px solid var(--text);
+    border-radius: 10px;
+    background: var(--text);
     color: #fff;
+    padding: 9px 14px;
+    font-size: 13px;
+  }
+  button.primary:hover { background: #2a2a2a; border-color: #2a2a2a; }
+  button.secondary {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text);
+    padding: 9px 14px;
+    font-size: 13px;
+  }
+  button.secondary:hover { background: var(--muted); }
+  button:disabled { opacity: .5; cursor: default; }
+
+  .path-header {
+    height: 64px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    background: var(--surface);
+  }
+  .icon-btn {
+    width: 32px; height: 32px;
+    display: grid; place-items: center;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1;
+  }
+  .icon-btn:hover { background: var(--muted); }
+  .path-title { min-width: 0; flex: 1; }
+  .path-title h1 { font-size: 15px; font-weight: 600; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .path-title p { font-size: 12px; color: var(--muted-text); margin: 1px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .path-body { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+  .map-pane { flex: 1; min-width: 0; overflow-y: auto; padding: 24px; }
+  .chat-stack {
+    width: 0;
+    height: 100%;
+    flex-shrink: 0;
+    position: relative;
+    transition: width .32s cubic-bezier(.22, 1, .36, 1);
+  }
+  .path-body.chat-open .chat-stack { width: var(--chat-width, 460px); padding: 16px 16px 16px 8px; }
+  .chat-resizer {
+    display: none;
+    width: 6px;
+    flex-shrink: 0;
+    cursor: col-resize;
+    position: relative;
+    touch-action: none;
+  }
+  .path-body.chat-open .chat-resizer { display: block; }
+  .chat-resizer::after {
+    content: "";
+    position: absolute;
+    top: 16px;
+    bottom: 28px;
+    left: 2px;
+    width: 1px;
+    background: var(--border);
+    transition: background .15s;
+  }
+  .chat-resizer:hover::after { background: var(--accent); }
+  body.resizing { cursor: col-resize; user-select: none; }
+
+  .outline-empty {
+    max-width: 520px;
+    margin: 48px auto;
+    text-align: center;
+    border: 1px dashed var(--border);
+    border-radius: 18px;
+    padding: 40px 28px;
+    background: var(--surface);
+  }
+  .outline-empty h2 { font-size: 17px; margin: 0 0 6px; }
+  .outline-empty p { color: var(--muted-text); font-size: 13px; margin: 0 0 20px; }
+  .empty-mark {
+    width: 44px; height: 44px;
+    margin: 0 auto 16px;
+    border-radius: 14px;
+    background: var(--muted);
+    display: grid; place-items: center;
+    font-size: 20px;
+    color: var(--muted-text);
+  }
+
+  .modules { display: flex; flex-direction: column; gap: 12px; max-width: 760px; }
+  .module {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+    padding: 16px;
+  }
+  .module-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .module-title { font-size: 14px; font-weight: 600; }
+  .module-count { font-size: 11.5px; color: var(--muted-text); }
+  .kp-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--muted); }
+  .kp-row:first-of-type { border-top: 0; }
+  .kp-info { flex: 1; min-width: 0; }
+  .kp-title-row { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .kp-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--muted-2); }
+  .kp-dot.mastered { background: var(--accent); }
+  .kp-dot.learning { background: #fff; box-shadow: 0 0 0 2px var(--accent); }
+  .kp-title { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kp-type { font-size: 10.5px; color: var(--muted-text); border: 1px solid var(--border); border-radius: 999px; padding: 1px 6px; flex-shrink: 0; }
+  .mastery-bar { height: 3px; border-radius: 999px; background: var(--muted); margin-top: 5px; overflow: hidden; max-width: 320px; }
+  .mastery-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width .3s; }
+  .learn-btn {
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--text);
+    padding: 6px 12px;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  .learn-btn:hover { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+
+  .review-panel { max-width: 760px; margin-top: 24px; border-top: 1px solid var(--border); padding-top: 16px; }
+  .review-panel h2 { font-size: 13px; font-weight: 600; margin: 0 0 8px; }
+  .review-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--muted); }
+  .review-row:last-child { border-bottom: 0; }
+  .review-info { flex: 1; font-size: 12.5px; color: var(--muted-text); }
+
+  .chat-card {
+    position: absolute;
+    top: 16px;
+    right: 28px;
+    bottom: 28px;
+    left: 8px;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    transform: translateX(105%);
+    opacity: 0;
+    transition: transform .32s cubic-bezier(.22, 1, .36, 1), opacity .2s ease;
+    transform-origin: center;
+  }
+  .chat-head {
+    flex-shrink: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .chat-eyebrow { font-size: 11px; color: var(--muted-text); margin-bottom: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chat-title { font-size: 14px; font-weight: 600; margin: 0; line-height: 1.35; }
+  .chat-messages {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+  }
+  .msg { font-size: 13.5px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg.user {
+    align-self: flex-end;
+    max-width: 86%;
+    background: var(--muted);
+    border-radius: 16px;
+    padding: 8px 12px;
+  }
+  .msg.assistant { align-self: flex-start; max-width: 100%; }
+  .msg.assistant.thinking { color: var(--muted-text); }
+  .chat-hint { color: var(--muted-text); font-size: 12.5px; line-height: 1.6; }
+  .chat-composer {
+    flex-shrink: 0;
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 10px 12px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .chat-composer textarea { flex: 1; resize: none; height: 38px; border-radius: 12px; padding: 8px 10px; }
+  .chat-composer button { height: 34px; padding: 0 14px; border-radius: 10px; }
+
+  .question-card {
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+    border-radius: 12px;
+    padding: 14px;
+    background: var(--accent-soft);
+  }
+  .question-card h3 { margin: 0 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #0f766e; }
+  .question-card .prompt { font-weight: 500; margin-bottom: 10px; white-space: pre-wrap; }
+  .question-card .option {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface);
+    font-size: 13px;
     cursor: pointer;
   }
-  button.secondary { background: #fff; color: var(--ink); border-color: var(--line); }
-  button:disabled { opacity: .5; cursor: default; }
-  .stack { display: flex; flex-direction: column; gap: 8px; }
-  .row { display: flex; gap: 8px; }
-  .row > * { flex: 1; min-width: 0; }
-  .path-item {
-    width: 100%;
-    text-align: left;
-    background: #fff;
-    color: var(--ink);
-    border: 1px solid var(--line);
-    margin-bottom: 6px;
+  .question-card .option:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+  .question-card .option.static { cursor: default; }
+  .question-card .option.selected { border-color: var(--accent); background: var(--accent-soft); }
+  .question-card .answer-input { margin-bottom: 8px; }
+  .question-answer { margin-top: 8px; font-size: 12.5px; color: var(--muted-text); }
+  .question-result { margin-top: 10px; font-size: 12.5px; line-height: 1.6; }
+  .question-result.correct { color: #15803d; }
+  .question-result.incorrect { color: var(--danger); }
+  .question-result.ungraded { color: #a16207; }
+
+  .spinner-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: rgba(255, 255, 255, .82);
+    backdrop-filter: blur(2px);
   }
-  .path-item.active { border-color: var(--accent); background: var(--accent-soft); }
-  .path-item small { display: block; color: var(--muted); margin-top: 2px; }
-  .module {
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 10px;
-    margin-bottom: 8px;
-    background: #fbfcfd;
+  .spinner {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    border: 3px solid var(--muted-2);
+    border-top-color: var(--text);
+    animation: spin .75s linear infinite;
   }
-  .module-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
-  .module-head strong { font-size: 14px; }
-  .kp { font-size: 13px; color: var(--muted); padding: 3px 0 3px 12px; border-left: 2px solid var(--line); margin: 3px 0; }
-  .empty { color: var(--muted); font-size: 13px; }
-  .messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
-  .bubble { max-width: 760px; padding: 10px 14px; border-radius: 12px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
-  .bubble.user { align-self: flex-end; background: var(--user); }
-  .bubble.assistant { align-self: flex-start; background: var(--assistant); border: 1px solid var(--line); }
-  .question-card {
-    align-self: flex-start;
-    width: min(760px, 100%);
-    border: 1px solid var(--accent);
-    border-radius: 12px;
-    padding: 14px 16px;
-    background: #fbfdff;
+  .spinner-overlay p { margin: 0; font-size: 13px; color: var(--muted-text); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    z-index: 120;
+    background: var(--text);
+    color: #fff;
+    border-radius: 999px;
+    padding: 9px 16px;
+    font-size: 12.5px;
+    box-shadow: var(--shadow);
+    max-width: calc(100vw - 32px);
   }
-  .question-card h3 { margin: 0 0 8px; font-size: 13px; color: var(--accent); }
-  .question-card .prompt { line-height: 1.7; margin-bottom: 10px; white-space: pre-wrap; }
-  .question-card .option { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; font-size: 14px; }
-  .question-card .answer-input { width: 100%; margin-bottom: 8px; }
-  .question-result { margin-top: 10px; font-size: 13px; line-height: 1.6; }
-  .question-result.correct { color: #1a7f37; }
-  .question-result.incorrect { color: #cf222e; }
-  .question-result.ungraded { color: #9a6700; }
-  .composer { display: flex; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--line); background: var(--panel); }
-  .composer textarea { flex: 1; resize: none; height: 54px; }
-  .session-bar { padding: 10px 20px; border-bottom: 1px solid var(--line); background: var(--panel); font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; gap: 12px; }
-  @media (max-width: 860px) {
-    main { grid-template-columns: 1fr; }
-    aside { border-right: none; border-bottom: 1px solid var(--line); max-height: 42vh; }
+
+  @media (max-width: 980px) {
+    .rail { width: 220px; }
+    .path-body.chat-open .chat-stack { width: 420px; }
+  }
+  @media (max-width: 760px) {
+    .shell { flex-direction: column; }
+    .rail { width: 100%; max-height: 34vh; border-right: 0; border-bottom: 1px solid var(--border); }
+    .path-body { position: relative; }
+    .path-body.chat-open .chat-stack {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      padding: 0;
+      z-index: 60;
+      background: rgba(0,0,0,.18);
+    }
+    .chat-card { inset: 12px; }
+    .home-inner { padding: 32px 16px; }
+    .map-pane { padding: 16px; }
+    .path-header { height: auto; padding: 10px 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .chat-stack, .chat-card, .mastery-fill, .path-card { transition: none !important; }
+    .spinner { animation-duration: 1.6s; }
   }
 </style>
 </head>
 <body>
-<header>
-  <h1>MasteryPath</h1>
-  <span>第一天：学习路径 + 流式导师</span>
-</header>
-<main>
-  <aside>
-    <h2>新建学习路径</h2>
-    <form id="path-form" class="stack">
-      <input id="topic" placeholder="主题，例如：高中数学 · 一次函数" required maxlength="200">
-      <input id="goal" placeholder="目标（可选），例如：能独立解应用题" maxlength="1000">
-      <button type="submit">创建路径</button>
-    </form>
-
-    <h2>我的路径</h2>
-    <div id="paths" class="stack"><div class="empty">还没有路径</div></div>
-
-    <div id="map-panel" hidden>
-      <h2>知识地图</h2>
-      <div id="modules" class="stack"></div>
-      <div class="row">
-        <button id="generate-outline" class="secondary" type="button">生成知识地图</button>
-        <button id="add-module" class="secondary" type="button">+ 模块</button>
-      </div>
+<div class="shell">
+  <aside class="rail">
+    <div class="brand-row">
+      <div class="brand-mark">M</div>
+      <div class="brand-name">MasteryPath</div>
+    </div>
+    <button id="home-btn" class="rail-item active" type="button">我的学习路径</button>
+    <div class="rail-section">最近</div>
+    <div id="rail-paths" class="rail-paths"></div>
+    <div class="rail-footer">
+      <button id="new-path-btn" class="new-path" type="button">＋ 新建学习路径</button>
     </div>
   </aside>
 
-  <section class="chat">
-    <div class="session-bar">
-      <span id="session-label">先在左侧选择一个路径，然后开始学习会话</span>
-      <button id="start-session" class="secondary" type="button" disabled>开始学习会话</button>
-    </div>
-    <div id="messages" class="messages">
-      <div class="empty">导师会在这里回答，并保留这个会话的上下文。</div>
-    </div>
-    <form id="composer" class="composer">
-      <textarea id="message" placeholder="例如：请用生活例子解释一次函数，并问我一个小问题" disabled></textarea>
-      <button id="send" type="submit" disabled>发送</button>
-    </form>
-  </section>
-</main>
-<script>
-  const state = { pathId: null, sessionId: null, sending: false };
+  <main class="main">
+    <section id="home-view" class="view">
+      <div class="home-inner">
+        <h1>学习路径</h1>
+        <p class="sub">选择一个路径继续，或者新建一个。</p>
+        <div id="path-grid" class="path-grid"></div>
+        <form id="path-form" class="create-card">
+          <h2>新建学习路径</h2>
+          <input id="topic" placeholder="主题，例如：高中数学 · 一次函数" required maxlength="200">
+          <input id="goal" placeholder="目标（可选），例如：能独立解应用题" maxlength="1000">
+          <button class="primary" type="submit">创建路径</button>
+        </form>
+      </div>
+    </section>
 
+    <section id="path-view" class="view" hidden>
+      <header class="path-header">
+        <button id="back-home" class="icon-btn" type="button" aria-label="返回">←</button>
+        <div class="path-title">
+          <h1 id="path-title"></h1>
+          <p id="path-goal"></p>
+        </div>
+        <button id="generate-outline" class="primary generate-btn" type="button">生成学习路径</button>
+      </header>
+
+      <div id="path-body" class="path-body">
+        <div class="map-pane">
+          <div id="outline-empty" class="outline-empty" hidden>
+            <div class="empty-mark">◇</div>
+            <h2>还没有学习路径</h2>
+            <p>让 AI 根据你的目标，生成模块和可检验的知识点。</p>
+            <button id="generate-outline-empty" class="primary generate-btn" type="button">生成学习路径</button>
+          </div>
+          <div id="modules" class="modules"></div>
+          <div id="review-panel" class="review-panel" hidden>
+            <h2>待复习</h2>
+            <div id="review-list"></div>
+          </div>
+        </div>
+        <div id="chat-resizer" class="chat-resizer" aria-hidden="true"></div>
+        <aside id="chat-stack" class="chat-stack"></aside>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="spinner-overlay" class="spinner-overlay" hidden>
+  <div class="spinner"></div>
+  <p id="spinner-text">正在生成学习路径…</p>
+</div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+  const state = { pathId: null, path: null, cards: new Map() };
   const $ = (id) => document.getElementById(id);
 
   async function api(url, options = {}) {
@@ -179,7 +515,13 @@
     });
     if (!response.ok) {
       const text = await response.text();
-      throw new Error(text || `HTTP ${response.status}`);
+      let message = text;
+      try {
+        const parsed = JSON.parse(text);
+        message = parsed.message || parsed.error || text;
+      } catch (ignored) {
+      }
+      throw new Error(message || `HTTP ${response.status}`);
     }
     return response.status === 204 ? null : response.json();
   }
@@ -191,167 +533,409 @@
     return node;
   }
 
-  function setSessionLabel(text) {
-    $("session-label").textContent = text;
+  function renderMath(element) {
+    if (!element || typeof window.renderMathInElement !== "function") return;
+    try {
+      window.renderMathInElement(element, {
+        delimiters: [
+          { left: "$$", right: "$$", display: true },
+          { left: "$", right: "$", display: false },
+          { left: "\\(", right: "\\)", display: false },
+          { left: "\\[", right: "\\]", display: true }
+        ],
+        throwOnError: false
+      });
+    } catch (ignored) {
+    }
   }
 
-  function setChatEnabled(enabled) {
-    $("message").disabled = !enabled;
-    $("send").disabled = !enabled;
+  let toastTimer = null;
+  function toast(message, duration = 3600) {
+    const node = $("toast");
+    node.textContent = message;
+    node.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { node.hidden = true; }, duration);
+  }
+
+  function showSpinner(text) {
+    $("spinner-text").textContent = text || "处理中…";
+    $("spinner-overlay").hidden = false;
+  }
+  function hideSpinner() {
+    $("spinner-overlay").hidden = true;
   }
 
   async function loadPaths() {
     const paths = await api("/api/paths");
-    const box = $("paths");
-    box.replaceChildren();
+    const grid = $("path-grid");
+    const rail = $("rail-paths");
+    grid.replaceChildren();
+    rail.replaceChildren();
+
     if (paths.length === 0) {
-      box.appendChild(el("div", "empty", "还没有路径"));
+      grid.appendChild(el("div", "home-empty", "还没有学习路径。在下面新建一个。"));
+      rail.appendChild(el("div", "rail-empty", "暂无路径"));
       return;
     }
+
     for (const path of paths) {
-      const button = el("button", "path-item");
-      button.type = "button";
-      button.appendChild(el("strong", "", path.topic));
-      button.appendChild(el("small", "",
+      const card = el("button", "path-card");
+      card.type = "button";
+      card.appendChild(el("div", "path-card-title", path.topic));
+      if (path.goal) card.appendChild(el("div", "path-card-goal", path.goal));
+      card.appendChild(el("div", "path-card-meta",
         `${path.moduleCount} 个模块 · ${path.knowledgePointCount} 个知识点`));
-      if (path.id === state.pathId) button.classList.add("active");
-      button.addEventListener("click", () => selectPath(path.id));
-      box.appendChild(button);
+      card.addEventListener("click", () => openPath(path.id));
+      grid.appendChild(card);
+
+      const item = el("button", "rail-path", path.topic);
+      item.type = "button";
+      if (path.id === state.pathId) item.classList.add("active");
+      item.addEventListener("click", () => openPath(path.id));
+      rail.appendChild(item);
     }
   }
 
-  async function selectPath(pathId) {
+  async function openPath(pathId) {
+    closeAllCards();
     state.pathId = pathId;
-    state.sessionId = null;
-    setChatEnabled(false);
-    $("messages").replaceChildren(el("div", "empty", "已选择路径。点击右上角开始学习会话。"));
-    setSessionLabel("已选择路径，尚未开始会话");
-    $("start-session").disabled = false;
-    await loadPaths();
     const path = await api(`/api/paths/${pathId}`);
+    state.path = path;
+    $("path-title").textContent = path.topic;
+    $("path-goal").textContent = path.goal || "未设置目标";
+    $("home-view").hidden = true;
+    $("path-view").hidden = false;
+    $("path-body").classList.remove("chat-open");
     renderMap(path);
+    await loadReview();
+    loadPaths().catch(() => {});
+  }
+
+  function showHome() {
+    closeAllCards();
+    state.pathId = null;
+    state.path = null;
+    $("path-view").hidden = true;
+    $("home-view").hidden = false;
+    loadPaths().catch((error) => toast(`加载失败：${error.message}`));
+  }
+
+  function masteryClass(point) {
+    if (point.mastered || point.mastery >= 0.8) return "mastered";
+    if (point.mastery > 0) return "learning";
+    return "new";
   }
 
   function renderMap(path) {
-    $("map-panel").hidden = false;
-    $("generate-outline").hidden = path.modules.length > 0;
-    const box = $("modules");
-    box.replaceChildren();
-    if (path.modules.length === 0) {
-      box.appendChild(el("div", "empty", "还没有模块，先加一个。"));
-    }
+    const modules = $("modules");
+    modules.replaceChildren();
+    const hasModules = path.modules.length > 0;
+    $("outline-empty").hidden = hasModules;
+    $("generate-outline").hidden = hasModules;
+    if (!hasModules) return;
+
     for (const module of path.modules) {
       const card = el("div", "module");
       const head = el("div", "module-head");
-      head.appendChild(el("strong", "", module.title));
-      const add = el("button", "secondary", "+ 知识点");
-      add.type = "button";
-      add.addEventListener("click", () => addKnowledgePoint(module.id));
-      head.appendChild(add);
+      head.appendChild(el("div", "module-title", module.title));
+      head.appendChild(el("div", "module-count", `${module.knowledgePoints.length} 个知识点`));
       card.appendChild(head);
+
       for (const point of module.knowledgePoints) {
-        card.appendChild(el("div", "kp",
-          `${point.title} · ${point.type} · 掌握 ${Math.round(point.mastery * 100)}%`));
+        const row = el("div", "kp-row");
+        const info = el("div", "kp-info");
+        const titleRow = el("div", "kp-title-row");
+        titleRow.appendChild(el("span", `kp-dot ${masteryClass(point)}`));
+        titleRow.appendChild(el("span", "kp-title", point.title));
+        titleRow.appendChild(el("span", "kp-type", point.type));
+        info.appendChild(titleRow);
+        const bar = el("div", "mastery-bar");
+        const fill = el("div", "mastery-fill");
+        fill.style.width = `${Math.round(point.mastery * 100)}%`;
+        bar.appendChild(fill);
+        info.appendChild(bar);
+        row.appendChild(info);
+
+        const learn = el("button", "learn-btn", point.mastered ? "复习" : "学习");
+        learn.type = "button";
+        learn.addEventListener("click", () => startLearning(point, module.title));
+        row.appendChild(learn);
+        card.appendChild(row);
       }
-      box.appendChild(card);
+      modules.appendChild(card);
     }
   }
 
-  async function refreshPath() {
+  async function loadReview() {
     if (!state.pathId) return;
-    const path = await api(`/api/paths/${state.pathId}`);
-    renderMap(path);
-    await loadPaths();
+    const targets = await api(`/api/paths/${state.pathId}/review`);
+    const panel = $("review-panel");
+    const list = $("review-list");
+    list.replaceChildren();
+    panel.hidden = targets.length === 0;
+    for (const target of targets) {
+      const row = el("div", "review-row");
+      row.appendChild(el("div", "review-info", `${target.title} · ${target.moduleTitle}`));
+      const button = el("button", "learn-btn", "复习");
+      button.type = "button";
+      button.addEventListener("click", () => startLearning({
+        id: target.knowledgePointId,
+        title: target.title,
+        type: target.type,
+        mastery: target.mastery,
+        mastered: target.mastered
+      }, target.moduleTitle));
+      row.appendChild(button);
+      list.appendChild(row);
+    }
   }
 
-  $("path-form").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const topic = $("topic").value.trim();
-    if (!topic) return;
-    const path = await api("/api/paths", {
-      method: "POST",
-      body: JSON.stringify({ topic, goal: $("goal").value.trim() })
-    });
-    $("topic").value = "";
-    $("goal").value = "";
-    await loadPaths();
-    await selectPath(path.id);
-  });
-
-  $("add-module").addEventListener("click", async () => {
+  async function generateOutline() {
     if (!state.pathId) return;
-    const title = prompt("模块名称，例如：一次函数的概念");
-    if (!title) return;
-    await api(`/api/paths/${state.pathId}/modules`, {
-      method: "POST",
-      body: JSON.stringify({ title })
-    });
-    await refreshPath();
-  });
-
-  $("generate-outline").addEventListener("click", async () => {
-    if (!state.pathId) return;
-    const button = $("generate-outline");
-    const original = button.textContent;
-    button.disabled = true;
-    button.textContent = "生成中…";
+    showSpinner("正在生成学习路径…");
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     try {
-      await api(`/api/paths/${state.pathId}/outline/generate`, { method: "POST" });
-      await refreshPath();
+      const path = await api(`/api/paths/${state.pathId}/outline/generate`, { method: "POST" });
+      state.path = path;
+      renderMap(path);
+      await loadReview();
+      await loadPaths();
+      toast("学习路径已生成");
     } catch (error) {
-      alert(`生成失败：${error.message}`);
+      toast(`生成失败：${error.message}`);
     } finally {
-      button.disabled = false;
-      button.textContent = original;
-    }
-  });
-
-  async function addKnowledgePoint(moduleId) {
-    const title = prompt("知识点名称，例如：斜率的意义");
-    if (!title) return;
-    const type = prompt("类型：memory / procedure / concept / design", "concept");
-    if (!type) return;
-    try {
-      await api(`/api/modules/${moduleId}/knowledge-points`, {
-        method: "POST",
-        body: JSON.stringify({ title, type: type.trim() })
-      });
-      await refreshPath();
-    } catch (error) {
-      alert(`添加失败：${error.message}`);
+      hideSpinner();
     }
   }
 
-  $("start-session").addEventListener("click", async () => {
+  async function startLearning(point, moduleTitle) {
     if (!state.pathId) return;
-    const session = await api(`/api/paths/${state.pathId}/sessions`, {
-      method: "POST",
-      body: JSON.stringify({ mode: "study" })
-    });
-    state.sessionId = session.id;
-    setSessionLabel(`学习会话 · ${session.mode}`);
-    $("messages").replaceChildren();
-    setChatEnabled(true);
-    await loadLatestQuestion();
-    $("message").focus();
-  });
-
-  function appendBubble(role, text) {
-    const bubble = el("div", `bubble ${role}`, text);
-    $("messages").appendChild(bubble);
-    $("messages").scrollTop = $("messages").scrollHeight;
-    return bubble;
+    const existing = state.cards.get(point.id);
+    if (existing) {
+      bringToFront(existing);
+      return;
+    }
+    try {
+      const session = await api(`/api/paths/${state.pathId}/sessions`, {
+        method: "POST",
+        body: JSON.stringify({ mode: "study", knowledge_point_id: point.id })
+      });
+      const card = createChatCard(point, moduleTitle, session);
+      state.cards.set(point.id, card);
+      $("chat-stack").appendChild(card.element);
+      $("path-body").classList.add("chat-open");
+      restack();
+      loadConversation(card);
+    } catch (error) {
+      toast(`开始学习失败：${error.message}`);
+    }
   }
 
-  function renderQuestion(card) {
+  function createChatCard(point, moduleTitle, session) {
+    const element = el("article", "chat-card");
+    const head = el("header", "chat-head");
+    const titleWrap = el("div");
+    titleWrap.appendChild(el("div", "chat-eyebrow", moduleTitle));
+    titleWrap.appendChild(el("h2", "chat-title", point.title));
+    head.appendChild(titleWrap);
+    const close = el("button", "icon-btn", "×");
+    close.type = "button";
+    close.setAttribute("aria-label", "关闭");
+    head.appendChild(close);
+
+    const messages = el("div", "chat-messages");
+    const hint = el("div", "chat-hint",
+      "可以直接说「开始讲解」，或问一个关于这个知识点的问题。");
+    messages.appendChild(hint);
+    const form = el("form", "chat-composer");
+    const textarea = el("textarea");
+    textarea.placeholder = "问导师一个问题…";
+    textarea.rows = 1;
+    const send = el("button", "primary", "发送");
+    send.type = "submit";
+    form.appendChild(textarea);
+    form.appendChild(send);
+
+    element.appendChild(head);
+    element.appendChild(messages);
+    element.appendChild(form);
+
+    const card = {
+      point,
+      moduleTitle,
+      sessionId: session.id,
+      element,
+      messages,
+      hint,
+      textarea,
+      send,
+      sending: false
+    };
+    close.addEventListener("click", () => closeCard(card));
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      sendMessage(card);
+    });
+    textarea.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey
+          && !event.isComposing && event.keyCode !== 229) {
+        event.preventDefault();
+        if (!card.sending) form.requestSubmit();
+      }
+    });
+    return card;
+  }
+
+  function closeCard(card) {
+    state.cards.delete(card.point.id);
+    card.element.remove();
+    if (state.cards.size === 0) {
+      $("path-body").classList.remove("chat-open");
+    }
+    restack();
+  }
+
+  function closeAllCards() {
+    for (const card of [...state.cards.values()]) {
+      card.element.remove();
+    }
+    state.cards.clear();
+    $("path-body").classList.remove("chat-open");
+  }
+
+  function bringToFront(card) {
+    $("chat-stack").appendChild(card.element);
+    restack();
+  }
+
+  function restack() {
+    const cards = [...$("chat-stack").children];
+    cards.forEach((element, index) => {
+      const depth = cards.length - 1 - index;
+      element.style.zIndex = String(index + 1);
+      element.style.transform = depth === 0
+        ? "translateX(0) translateY(0) scale(1)"
+        : `translateX(${depth * 14}px) translateY(${depth * 14}px) scale(${1 - depth * 0.03})`;
+      element.style.opacity = depth === 0 ? "1" : "0.8";
+      element.style.background = depth === 0 ? "" : "#e9e9e9";
+      element.style.pointerEvents = depth === 0 ? "auto" : "none";
+    });
+  }
+
+  function appendMessage(card, role, text) {
+    const message = el("div", `msg ${role}`, text);
+    card.messages.appendChild(message);
+    card.messages.scrollTop = card.messages.scrollHeight;
+    return message;
+  }
+
+  async function sendMessage(card) {
+    const text = card.textarea.value.trim();
+    if (!text || card.sending) return;
+    card.sending = true;
+    card.send.disabled = true;
+    card.textarea.value = "";
+    if (card.hint) {
+      card.hint.remove();
+      card.hint = null;
+    }
+    const userMessage = appendMessage(card, "user", text);
+    renderMath(userMessage);
+    const assistant = appendMessage(card, "assistant thinking", "思考中…");
+
+    try {
+      const response = await fetch(`/api/chat/sessions/${card.sessionId}/turns`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text })
+      });
+      if (!response.ok) {
+        throw new Error(await response.text() || `HTTP ${response.status}`);
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let answer = "";
+      assistant.classList.remove("thinking");
+      assistant.textContent = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const frames = buffer.split("\n\n");
+        buffer = frames.pop();
+        for (const frame of frames) {
+          let name = "message";
+          let data = "";
+          for (const line of frame.split("\n")) {
+            if (line.startsWith("event:")) name = line.slice(6).trim();
+            else if (line.startsWith("data:")) data += (data ? "\n" : "") + line.slice(5).trimStart();
+          }
+          if (name === "token") {
+            answer += data;
+            assistant.textContent = answer;
+            card.messages.scrollTop = card.messages.scrollHeight;
+          } else if (name === "question") {
+            try {
+              renderQuestion(card, JSON.parse(data));
+            } catch (ignored) {
+            }
+          } else if (name === "done") {
+            answer = data;
+            assistant.textContent = answer;
+            renderMath(assistant);
+          }
+        }
+      }
+      if (answer) {
+        renderMath(assistant);
+      }
+    } catch (error) {
+      assistant.classList.remove("thinking");
+      assistant.textContent = `出错了：${error.message}`;
+      toast(`对话失败：${error.message}`);
+    } finally {
+      card.sending = false;
+      card.send.disabled = false;
+      card.textarea.focus();
+      refreshPath().catch(() => {});
+    }
+  }
+
+  function renderQuestion(card, question, attempt) {
+    if (card.hint) {
+      card.hint.remove();
+      card.hint = null;
+    }
     const box = el("div", "question-card");
     box.appendChild(el("h3", "", "小测验"));
-    box.appendChild(el("div", "prompt", card.prompt));
+    box.appendChild(el("div", "prompt", question.prompt));
+
+    if (attempt) {
+      for (const option of question.options) {
+        const selected = option.label === attempt.answer;
+        const row = el("div", "option static" + (selected ? " selected" : ""),
+          `${option.label}. ${option.body}`);
+        box.appendChild(row);
+      }
+      box.appendChild(el("div", "question-answer", `你的答案：${attempt.answer}`));
+      const resultBox = el("div", `question-result ${attempt.result}`,
+        `判分：${attempt.result}`
+        + (attempt.explanation ? `\n${attempt.explanation}` : ""));
+      box.appendChild(resultBox);
+      card.messages.appendChild(box);
+      renderMath(box);
+      card.messages.scrollTop = card.messages.scrollHeight;
+      return;
+    }
 
     let getAnswer;
-    if (card.type === "choice" && card.options.length > 0) {
-      const name = `q-${card.id}`;
-      for (const option of card.options) {
+    if (question.type === "choice" && question.options.length > 0) {
+      const name = `q-${question.id}`;
+      for (const option of question.options) {
         const row = el("label", "option");
         const radio = document.createElement("input");
         radio.type = "radio";
@@ -367,13 +951,12 @@
       };
     } else {
       const input = el("input", "answer-input");
-      input.type = "text";
       input.placeholder = "输入你的答案";
       box.appendChild(input);
       getAnswer = () => input.value.trim();
     }
 
-    const submit = el("button", "", "提交答案");
+    const submit = el("button", "primary", "提交答案");
     submit.type = "button";
     const resultBox = el("div", "question-result");
     submit.addEventListener("click", async () => {
@@ -382,7 +965,7 @@
       submit.disabled = true;
       try {
         const result = await api(
-          `/api/sessions/${state.sessionId}/questions/${card.id}/attempts`, {
+          `/api/sessions/${card.sessionId}/questions/${question.id}/attempts`, {
             method: "POST",
             body: JSON.stringify({ answer })
           });
@@ -390,6 +973,8 @@
         resultBox.textContent =
           `判分：${result.result}（掌握度 ${Math.round(result.masteryAfter * 100)}%）`
           + (result.explanation ? `\n${result.explanation}` : "");
+        renderMath(resultBox);
+        await refreshPath();
       } catch (error) {
         resultBox.className = "question-result ungraded";
         resultBox.textContent = `提交失败：${error.message}`;
@@ -398,80 +983,131 @@
     });
     box.appendChild(submit);
     box.appendChild(resultBox);
-    $("messages").appendChild(box);
-    $("messages").scrollTop = $("messages").scrollHeight;
+    card.messages.appendChild(box);
+    renderMath(box);
+    card.messages.scrollTop = card.messages.scrollHeight;
   }
 
-  async function loadLatestQuestion() {
-    if (!state.sessionId) return;
-    const response = await fetch(`/api/sessions/${state.sessionId}/question`);
-    if (!response.ok || response.status === 204) return;
-    renderQuestion(await response.json());
-  }
-
-  async function sendMessage(event) {
-    event.preventDefault();
-    if (!state.sessionId || state.sending) return;
-    const text = $("message").value.trim();
-    if (!text) return;
-
-    state.sending = true;
-    $("send").disabled = true;
-    $("message").value = "";
-    appendBubble("user", text);
-    const assistantBubble = appendBubble("assistant", "");
-
+  async function loadConversation(card) {
     try {
-      const response = await fetch(`/api/chat/sessions/${state.sessionId}/turns`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text })
-      });
-      if (!response.ok) throw new Error(await response.text() || `HTTP ${response.status}`);
-
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const frames = buffer.split("\n\n");
-        buffer = frames.pop();
-        for (const frame of frames) {
-          let name = "message";
-          let data = "";
-          for (const line of frame.split("\n")) {
-            if (line.startsWith("event:")) name = line.slice(6).trim();
-            else if (line.startsWith("data:")) data += (data ? "\n" : "") + line.slice(5).trimStart();
-          }
-          if (name === "token") {
-            assistantBubble.textContent += data;
-            $("messages").scrollTop = $("messages").scrollHeight;
-          } else if (name === "question") {
-            try {
-              renderQuestion(JSON.parse(data));
-            } catch (error) {
-              console.error("invalid question event", error);
-            }
-          } else if (name === "done") {
-            assistantBubble.textContent = data;
-          }
-        }
+      const messages = await api(`/api/sessions/${card.sessionId}/messages`);
+      if (messages.length > 0 && card.hint) {
+        card.hint.remove();
+        card.hint = null;
       }
-    } catch (error) {
-      assistantBubble.textContent = `出错了：${error.message}`;
-    } finally {
-      state.sending = false;
-      $("send").disabled = false;
-      $("message").focus();
+      for (const message of messages) {
+        if (message.role !== "user" && message.role !== "assistant") continue;
+        const node = appendMessage(card, message.role, message.content);
+        renderMath(node);
+      }
+    } catch (ignored) {
+    }
+    await loadQuestionHistory(card);
+  }
+
+  async function loadQuestionHistory(card) {
+    try {
+      const questions = await api(`/api/sessions/${card.sessionId}/questions`);
+      for (const question of questions) {
+        renderQuestion(card, question, question.attempt);
+      }
+    } catch (ignored) {
     }
   }
 
-  $("composer").addEventListener("submit", sendMessage);
-  loadPaths().catch((error) => {
-    $("paths").replaceChildren(el("div", "empty", `加载失败：${error.message}`));
+  async function refreshPath() {
+    if (!state.pathId) return;
+    const path = await api(`/api/paths/${state.pathId}`);
+    state.path = path;
+    renderMap(path);
+    await loadReview();
+    await loadPaths();
+  }
+
+  $("home-btn").addEventListener("click", showHome);
+  $("back-home").addEventListener("click", showHome);
+  $("new-path-btn").addEventListener("click", () => {
+    showHome();
+    $("topic").focus();
   });
+  document.querySelectorAll(".generate-btn").forEach((button) => {
+    button.addEventListener("click", generateOutline);
+  });
+
+  let resizeStart = null;
+  $("chat-resizer").addEventListener("mousedown", (event) => {
+    if (state.cards.size === 0) return;
+    resizeStart = {
+      x: event.clientX,
+      width: $("chat-stack").getBoundingClientRect().width
+    };
+    document.body.classList.add("resizing");
+    event.preventDefault();
+  });
+  window.addEventListener("mousemove", (event) => {
+    if (!resizeStart) return;
+    const max = Math.min(760, window.innerWidth * 0.7);
+    const next = Math.min(max, Math.max(320, resizeStart.width - (event.clientX - resizeStart.x)));
+    document.documentElement.style.setProperty("--chat-width", `${Math.round(next)}px`);
+  });
+  window.addEventListener("mouseup", () => {
+    if (!resizeStart) return;
+    resizeStart = null;
+    document.body.classList.remove("resizing");
+    const width = getComputedStyle($("chat-stack")).width;
+    localStorage.setItem("masterypath.chatWidth", width);
+  });
+
+  $("path-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const topic = $("topic").value.trim();
+    if (!topic) return;
+    try {
+      const path = await api("/api/paths", {
+        method: "POST",
+        body: JSON.stringify({ topic, goal: $("goal").value.trim() })
+      });
+      $("topic").value = "";
+      $("goal").value = "";
+      await loadPaths();
+      await openPath(path.id);
+    } catch (error) {
+      toast(`创建失败：${error.message}`);
+    }
+  });
+
+  document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll(".msg, .question-card").forEach(renderMath);
+  });
+
+  async function boot() {
+    const savedWidth = localStorage.getItem("masterypath.chatWidth");
+    if (savedWidth) {
+      document.documentElement.style.setProperty("--chat-width", savedWidth);
+    }
+    const params = new URLSearchParams(location.search);
+    const pathId = params.get("path");
+    if (!pathId) {
+      await loadPaths();
+      return;
+    }
+    await openPath(pathId);
+    const pointIds = (params.get("kp") || "").split(",").filter(Boolean);
+    for (const pointId of pointIds) {
+      let opened = false;
+      for (const module of state.path.modules) {
+        const point = module.knowledgePoints.find((item) => item.id === pointId);
+        if (point) {
+          await startLearning(point, module.title);
+          opened = true;
+          break;
+        }
+      }
+      if (!opened) break;
+    }
+  }
+
+  boot().catch((error) => toast(`加载失败：${error.message}`));
 </script>
 </body>
 </html>

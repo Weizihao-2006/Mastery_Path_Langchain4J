@@ -45,6 +45,17 @@ public class LearningController {
         return learningService.view(pathId);
     }
 
+    @GetMapping("/paths/{pathId}/next")
+    public ResponseEntity<LearningTargetView> nextTarget(@PathVariable String pathId) {
+        LearningTargetView target = learningService.nextTarget(pathId);
+        return target == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(target);
+    }
+
+    @GetMapping("/paths/{pathId}/review")
+    public List<LearningTargetView> reviewTargets(@PathVariable String pathId) {
+        return learningService.reviewTargets(pathId);
+    }
+
     @PostMapping("/paths/{pathId}/modules")
     public ModuleView addModule(@PathVariable String pathId,
                                 @Valid @RequestBody CreateModuleRequest request) {
@@ -61,7 +72,9 @@ public class LearningController {
     @PostMapping("/paths/{pathId}/sessions")
     public SessionView createSession(@PathVariable String pathId,
                                      @RequestBody(required = false) CreateSessionRequest request) {
-        return learningService.createSession(pathId, request == null ? null : request.mode());
+        return learningService.createSession(pathId,
+                request == null ? null : request.mode(),
+                request == null ? null : request.knowledgePointId());
     }
 
     @GetMapping("/sessions/{sessionId}")
@@ -78,6 +91,11 @@ public class LearningController {
     public ResponseEntity<QuestionCard> getLatestQuestion(@PathVariable String sessionId) {
         QuestionCard card = learningService.latestUnansweredQuestion(sessionId);
         return card == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(card);
+    }
+
+    @GetMapping("/sessions/{sessionId}/questions")
+    public List<QuestionHistoryView> getQuestionHistory(@PathVariable String sessionId) {
+        return learningService.questionHistory(sessionId);
     }
 
     @PostMapping("/sessions/{sessionId}/questions/{questionId}/attempts")
