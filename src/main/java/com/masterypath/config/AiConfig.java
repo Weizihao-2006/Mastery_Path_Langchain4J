@@ -3,7 +3,9 @@ package com.masterypath.config;
 import dev.langchain4j.memory.chat.ChatMemoryProvider;
 import dev.langchain4j.memory.chat.MessageWindowChatMemory;
 import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.embedding.EmbeddingModel;
 import dev.langchain4j.model.openai.OpenAiChatModel;
+import dev.langchain4j.model.openai.OpenAiEmbeddingModel;
 import dev.langchain4j.store.memory.chat.ChatMemoryStore;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -39,6 +41,22 @@ public class AiConfig {
                 .apiKey(apiKey)
                 .modelName(modelName)
                 .temperature(0.2)
+                .build();
+    }
+
+    /**
+     * 嵌入模型，给 RAG 的文档向量化与查询向量化用。
+     * 复用流式模型已经配置好的 base-url / api-key。
+     */
+    @Bean
+    EmbeddingModel embeddingModel(
+            @Value("${langchain4j.open-ai.streaming-chat-model.base-url}") String baseUrl,
+            @Value("${langchain4j.open-ai.streaming-chat-model.api-key}") String apiKey,
+            @Value("${masterypath.embedding.model-name}") String modelName) {
+        return OpenAiEmbeddingModel.builder()
+                .baseUrl(baseUrl)
+                .apiKey(apiKey)
+                .modelName(modelName)
                 .build();
     }
 }

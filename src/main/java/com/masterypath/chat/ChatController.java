@@ -2,6 +2,7 @@ package com.masterypath.chat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.masterypath.learning.dto.QuestionCard;
+import com.masterypath.learning.rag.KnowledgeDocumentService;
 import com.masterypath.learning.service.LearningService;
 
 import jakarta.validation.Valid;
@@ -28,6 +29,7 @@ public class ChatController {
 
     private final TutorAssistant assistant;
     private final LearningService learningService;
+    private final KnowledgeDocumentService documentService;
     private final ObjectMapper objectMapper;
 
     /**
@@ -46,7 +48,8 @@ public class ChatController {
         StringBuilder answer = new StringBuilder();
 
         assistant.chat(sessionId, request.message(),
-                        learningService.sessionContext(sessionId))
+                        learningService.sessionContext(sessionId),
+                        documentService.contextForSession(sessionId, request.message()))
                 .onPartialResponse(token -> {
                     answer.append(token);
                     send(emitter, "token", token);

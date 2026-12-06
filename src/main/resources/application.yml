@@ -28,6 +28,13 @@ spring:
 masterypath:
   memory:
     redis-ttl-days: 30
+  embedding:
+    model-name: ${EMBEDDING_MODEL:Qwen3-Embedding}
+    dimension: ${EMBEDDING_DIMENSION:2560}
+  milvus:
+    host: ${MILVUS_HOST:127.0.0.1}
+    port: ${MILVUS_PORT:19530}
+    collection: ${MILVUS_COLLECTION:masterypath_chunks}
 
 server:
   port: 8080

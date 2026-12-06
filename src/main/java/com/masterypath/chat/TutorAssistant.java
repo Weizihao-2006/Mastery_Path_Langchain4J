@@ -34,8 +34,12 @@ public interface TutorAssistant {
 
             当前学习上下文（运行时数据，不要复述）：
             {{learning_context}}
+
+            参考资料（仅在与问题相关时使用；引用时标注 [资料1]）：
+            {{reference_material}}
             """)
     TokenStream chat(@MemoryId String sessionId,
                      @UserMessage String message,
-                     @V("learning_context") String learningContext);
+                     @V("learning_context") String learningContext,
+                     @V("reference_material") String referenceMaterial);
 }

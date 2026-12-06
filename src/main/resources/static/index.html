@@ -9,18 +9,18 @@
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 <style>
   :root {
-    --bg: #ffffff;
-    --rail: #f9f9f9;
+    --bg: #f5f5f7;
+    --rail: rgba(255, 255, 255, .78);
     --surface: #ffffff;
-    --muted: #f3f4f6;
-    --muted-2: #ececf1;
-    --text: #0d0d0d;
-    --muted-text: #6b6b6b;
-    --border: #e5e5e5;
-    --accent: #10a37f;
-    --accent-soft: #e8f5f0;
-    --danger: #d1242f;
-    --shadow: 0 12px 40px rgba(0, 0, 0, .12);
+    --muted: #f2f2f7;
+    --muted-2: #e8e8ed;
+    --text: #1d1d1f;
+    --muted-text: #6e6e73;
+    --border: #e3e3e8;
+    --accent: #0a84ff;
+    --accent-soft: #eaf3ff;
+    --danger: #ff3b30;
+    --shadow: 0 18px 50px rgba(0, 0, 0, .10);
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
@@ -28,9 +28,13 @@
     margin: 0;
     background: var(--bg);
     color: var(--text);
-    font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+                 "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
     font-size: 14px;
+    font-weight: 450;
     line-height: 1.55;
+    letter-spacing: -.006em;
+    -webkit-font-smoothing: antialiased;
   }
   [hidden] { display: none !important; }
   button, input, textarea { font: inherit; }
@@ -43,6 +47,7 @@
     width: 260px;
     flex-shrink: 0;
     background: var(--rail);
+    backdrop-filter: blur(18px);
     border-right: 1px solid var(--border);
     display: flex;
     flex-direction: column;
@@ -70,9 +75,10 @@
     color: var(--text);
     text-align: left;
     font-size: 13px;
+    font-weight: 540;
   }
   .rail-item:hover, .rail-path:hover { background: var(--muted-2); }
-  .rail-item.active, .rail-path.active { background: var(--muted-2); font-weight: 500; }
+  .rail-item.active, .rail-path.active { background: var(--muted-2); font-weight: 620; }
   .rail-section {
     margin: 16px 10px 6px;
     font-size: 11px;
@@ -101,23 +107,24 @@
   .view { flex: 1; min-height: 0; overflow-y: auto; }
   #path-view { display: flex; flex-direction: column; overflow: hidden; }
   .home-inner { max-width: 980px; margin: 0 auto; padding: 56px 24px 48px; }
-  .home-inner h1 { font-size: 28px; font-weight: 600; margin: 0 0 6px; letter-spacing: -.02em; }
-  .sub { color: var(--muted-text); margin: 0 0 28px; }
+  .home-inner h1 { font-size: 34px; font-weight: 680; margin: 0 0 6px; letter-spacing: -.03em; }
+  .sub { color: var(--muted-text); margin: 0 0 28px; font-size: 15px; }
 
   .path-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
   .path-card {
     text-align: left;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 14px;
+    border-radius: 18px;
     padding: 18px;
     display: flex;
     flex-direction: column;
     gap: 6px;
-    transition: box-shadow .15s, transform .15s;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+    transition: box-shadow .18s, transform .18s;
   }
-  .path-card:hover { box-shadow: 0 6px 24px rgba(0,0,0,.06); transform: translateY(-1px); }
-  .path-card-title { font-size: 15px; font-weight: 600; }
+  .path-card:hover { box-shadow: 0 10px 30px rgba(0, 0, 0, .08); transform: translateY(-1px); }
+  .path-card-title { font-size: 16px; font-weight: 620; letter-spacing: -.015em; }
   .path-card-goal { font-size: 12.5px; color: var(--muted-text); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .path-card-meta { font-size: 11.5px; color: var(--muted-text); margin-top: 4px; }
   .home-empty { color: var(--muted-text); font-size: 13px; padding: 8px 2px 16px; }
@@ -153,8 +160,9 @@
     color: #fff;
     padding: 9px 14px;
     font-size: 13px;
+    font-weight: 560;
   }
-  button.primary:hover { background: #2a2a2a; border-color: #2a2a2a; }
+  button.primary:hover { background: #333336; border-color: #333336; }
   button.secondary {
     border: 1px solid var(--border);
     border-radius: 10px;
@@ -162,6 +170,7 @@
     color: var(--text);
     padding: 9px 14px;
     font-size: 13px;
+    font-weight: 540;
   }
   button.secondary:hover { background: var(--muted); }
   button:disabled { opacity: .5; cursor: default; }
@@ -188,7 +197,7 @@
   }
   .icon-btn:hover { background: var(--muted); }
   .path-title { min-width: 0; flex: 1; }
-  .path-title h1 { font-size: 15px; font-weight: 600; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .path-title h1 { font-size: 16px; font-weight: 620; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .path-title p { font-size: 12px; color: var(--muted-text); margin: 1px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   .path-body { flex: 1; min-height: 0; display: flex; overflow: hidden; }
@@ -252,7 +261,7 @@
     padding: 16px;
   }
   .module-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
-  .module-title { font-size: 14px; font-weight: 600; }
+  .module-title { font-size: 14px; font-weight: 620; }
   .module-count { font-size: 11.5px; color: var(--muted-text); }
   .kp-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--muted); }
   .kp-row:first-of-type { border-top: 0; }
@@ -310,7 +319,7 @@
     border-bottom: 1px solid var(--border);
   }
   .chat-eyebrow { font-size: 11px; color: var(--muted-text); margin-bottom: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .chat-title { font-size: 14px; font-weight: 600; margin: 0; line-height: 1.35; }
+  .chat-title { font-size: 14px; font-weight: 620; margin: 0; line-height: 1.35; }
   .chat-messages {
     flex: 1;
     min-height: 0;
@@ -410,6 +419,70 @@
     max-width: calc(100vw - 32px);
   }
 
+  .field-label { font-size: 12px; font-weight: 600; color: var(--muted-text); margin-top: 2px; }
+  .library-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+  .library-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    font-weight: 520;
+    background: var(--surface);
+    cursor: pointer;
+  }
+  .library-option input { width: auto; margin: 0; }
+  .library-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+  .library-header h1 { margin: 0; }
+  .library-create { display: flex; gap: 8px; align-items: center; }
+  .library-create input { width: 220px; }
+  .library-detail { margin-top: 8px; border-top: 1px solid var(--border); padding-top: 20px; }
+  .library-detail-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .library-detail-head h2 { font-size: 20px; font-weight: 650; margin: 0; letter-spacing: -.02em; }
+  .library-card { min-height: 120px; }
+  .library-card .path-card-meta { margin-top: auto; }
+  .path-library-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; }
+  .library-chip {
+    font-size: 10.5px;
+    font-weight: 550;
+    color: var(--muted-text);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 1px 7px;
+    background: var(--surface);
+  }
+  .doc-upload { display: flex; gap: 8px; margin: 16px 0; }  .doc-upload input { flex: 1; min-width: 0; padding: 7px 8px; }
+  .doc-list { display: flex; flex-direction: column; gap: 8px; }
+  .doc-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .doc-info { flex: 1; min-width: 0; }
+  .doc-name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .doc-meta { font-size: 11.5px; color: var(--muted-text); margin-top: 2px; }
+  .doc-delete {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--danger);
+    border-radius: 8px;
+    padding: 5px 9px;
+    font-size: 11.5px;
+  }
+  .doc-delete:hover { background: #fff1f2; border-color: #fecdd3; }
+
   @media (max-width: 980px) {
     .rail { width: 220px; }
     .path-body.chat-open .chat-stack { width: 420px; }
@@ -444,8 +517,9 @@
       <div class="brand-mark">M</div>
       <div class="brand-name">MasteryPath</div>
     </div>
-    <button id="home-btn" class="rail-item active" type="button">我的学习路径</button>
-    <div class="rail-section">最近</div>
+    <button id="home-btn" class="rail-item active" type="button">学习路径</button>
+    <button id="library-btn" class="rail-item" type="button">资料库</button>
+    <div class="rail-section">最近路径</div>
     <div id="rail-paths" class="rail-paths"></div>
     <div class="rail-footer">
       <button id="new-path-btn" class="new-path" type="button">＋ 新建学习路径</button>
@@ -462,8 +536,37 @@
           <h2>新建学习路径</h2>
           <input id="topic" placeholder="主题，例如：高中数学 · 一次函数" required maxlength="200">
           <input id="goal" placeholder="目标（可选），例如：能独立解应用题" maxlength="1000">
+          <div class="field-label">关联资料库（可多选）</div>
+          <div id="path-libraries" class="library-picker"></div>
           <button class="primary" type="submit">创建路径</button>
         </form>
+      </div>
+    </section>
+
+    <section id="library-view" class="view" hidden>
+      <div class="home-inner">
+        <div id="library-header" class="library-header">
+          <div>
+            <h1>资料库</h1>
+            <p class="sub">上传 Markdown、TXT 或文本型 PDF，再把资料库关联到学习路径。</p>
+          </div>
+          <form id="library-form" class="library-create">
+            <input id="library-name" placeholder="新资料库名称" required maxlength="100">
+            <button class="primary" type="submit">创建资料库</button>
+          </form>
+        </div>
+        <div id="library-grid" class="path-grid"></div>
+        <div id="library-detail" class="library-detail" hidden>
+          <div class="library-detail-head">
+            <button id="library-back" class="icon-btn" type="button" aria-label="返回">←</button>
+            <h2 id="library-title"></h2>
+          </div>
+          <div class="doc-upload">
+            <input id="doc-file" type="file" accept=".md,.markdown,.txt,.pdf">
+            <button id="doc-upload" class="primary" type="button">上传并建立索引</button>
+          </div>
+          <div id="doc-list" class="doc-list"></div>
+        </div>
       </div>
     </section>
 
@@ -473,6 +576,7 @@
         <div class="path-title">
           <h1 id="path-title"></h1>
           <p id="path-goal"></p>
+          <div id="path-library-chips" class="path-library-chips"></div>
         </div>
         <button id="generate-outline" class="primary generate-btn" type="button">生成学习路径</button>
       </header>
@@ -505,7 +609,7 @@
 <div id="toast" class="toast" hidden></div>
 
 <script>
-  const state = { pathId: null, path: null, cards: new Map() };
+  const state = { pathId: null, path: null, libraryId: null, cards: new Map() };
   const $ = (id) => document.getElementById(id);
 
   async function api(url, options = {}) {
@@ -600,25 +704,150 @@
   async function openPath(pathId) {
     closeAllCards();
     state.pathId = pathId;
+    state.libraryId = null;
     const path = await api(`/api/paths/${pathId}`);
     state.path = path;
     $("path-title").textContent = path.topic;
     $("path-goal").textContent = path.goal || "未设置目标";
+    renderPathLibraries(path);
     $("home-view").hidden = true;
+    $("library-view").hidden = true;
     $("path-view").hidden = false;
     $("path-body").classList.remove("chat-open");
+    setRailActive("home");
     renderMap(path);
     await loadReview();
     loadPaths().catch(() => {});
+  }
+
+  function renderPathLibraries(path) {
+    const chips = $("path-library-chips");
+    chips.replaceChildren();
+    const libraries = path.libraries || [];
+    if (libraries.length === 0) {
+      chips.appendChild(el("span", "library-chip", "未关联资料库"));
+      return;
+    }
+    for (const library of libraries) {
+      chips.appendChild(el("span", "library-chip", library.name));
+    }
+  }
+
+  function setRailActive(active) {
+    $("home-btn").classList.toggle("active", active === "home");
+    $("library-btn").classList.toggle("active", active === "library");
   }
 
   function showHome() {
     closeAllCards();
     state.pathId = null;
     state.path = null;
+    state.libraryId = null;
     $("path-view").hidden = true;
+    $("library-view").hidden = true;
     $("home-view").hidden = false;
+    setRailActive("home");
     loadPaths().catch((error) => toast(`加载失败：${error.message}`));
+    loadLibraries().catch(() => {});
+  }
+
+  function showLibraries() {
+    closeAllCards();
+    state.pathId = null;
+    state.path = null;
+    state.libraryId = null;
+    $("home-view").hidden = true;
+    $("path-view").hidden = true;
+    $("library-view").hidden = false;
+    $("library-detail").hidden = true;
+    $("library-grid").hidden = false;
+    $("library-header").hidden = false;
+    setRailActive("library");
+    loadLibraries().catch((error) => toast(`加载资料库失败：${error.message}`));
+  }
+
+  async function loadLibraries() {
+    const libraries = await api("/api/libraries");
+    renderLibraryGrid(libraries);
+    renderLibraryPicker(libraries);
+  }
+
+  function renderLibraryGrid(libraries) {
+    const grid = $("library-grid");
+    grid.replaceChildren();
+    if (libraries.length === 0) {
+      grid.appendChild(el("div", "home-empty", "还没有资料库。先创建一个，再上传资料。"));
+      return;
+    }
+    for (const library of libraries) {
+      const card = el("div", "path-card library-card");
+      card.style.cursor = "pointer";
+      card.appendChild(el("div", "path-card-title", library.name));
+      card.appendChild(el("div", "path-card-meta",
+        `${library.documentCount} 份资料`));
+      card.addEventListener("click", () => openLibrary(library));
+      const remove = el("button", "doc-delete", "删除");
+      remove.type = "button";
+      remove.addEventListener("click", (event) => {
+        event.stopPropagation();
+        deleteLibrary(library);
+      });
+      card.appendChild(remove);
+      grid.appendChild(card);
+    }
+  }
+
+  function renderLibraryPicker(libraries) {
+    const box = $("path-libraries");
+    box.replaceChildren();
+    if (libraries.length === 0) {
+      box.appendChild(el("div", "empty", "还没有资料库，可先去「资料库」创建。"));
+      return;
+    }
+    for (const library of libraries) {
+      const label = el("label", "library-option");
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.value = library.id;
+      label.appendChild(input);
+      label.appendChild(el("span", "", library.name));
+      box.appendChild(label);
+    }
+  }
+
+  function openLibrary(library) {
+    state.libraryId = library.id;
+    $("library-header").hidden = true;
+    $("library-grid").hidden = true;
+    $("library-detail").hidden = false;
+    $("library-title").textContent = library.name;
+    loadDocuments(library.id).catch((error) => toast(`加载资料失败：${error.message}`));
+  }
+
+  function closeLibraryDetail() {
+    state.libraryId = null;
+    $("library-header").hidden = false;
+    $("library-detail").hidden = true;
+    $("library-grid").hidden = false;
+    loadLibraries().catch(() => {});
+  }
+
+  async function deleteLibrary(library) {
+    if (!confirm(`删除资料库「${library.name}」及其全部资料和向量索引？`)) return;
+    showSpinner("正在删除资料库…");
+    try {
+      await api(`/api/libraries/${library.id}`, { method: "DELETE" });
+      if (state.libraryId === library.id) {
+        closeLibraryDetail();
+      } else {
+        await loadLibraries();
+      }
+      toast("资料库已删除");
+    } catch (error) {
+      toast(`删除失败：${error.message}`);
+    } finally {
+      hideSpinner();
+    }
   }
 
   function masteryClass(point) {
@@ -1024,6 +1253,95 @@
     await loadPaths();
   }
 
+  async function loadDocuments(libraryId) {
+    const docs = await api(`/api/libraries/${libraryId}/documents`);
+    const list = $("doc-list");
+    list.replaceChildren();
+    if (docs.length === 0) {
+      list.appendChild(el("div", "empty", "还没有资料。上传一份 Markdown、TXT 或 PDF。"));
+      return;
+    }
+    for (const doc of docs) {
+      const row = el("div", "doc-row");
+      const info = el("div", "doc-info");
+      info.appendChild(el("div", "doc-name", doc.filename));
+      info.appendChild(el("div", "doc-meta",
+        `${doc.fileType.toUpperCase()} · ${new Date(doc.createdAt).toLocaleDateString()}`));
+      row.appendChild(info);
+      const remove = el("button", "doc-delete", "删除");
+      remove.type = "button";
+      remove.addEventListener("click", () => deleteDocument(doc));
+      row.appendChild(remove);
+      list.appendChild(row);
+    }
+  }
+
+  async function uploadDocument() {
+    if (!state.libraryId) return;
+    const input = $("doc-file");
+    const file = input.files[0];
+    if (!file) {
+      toast("先选择一个文件");
+      return;
+    }
+    showSpinner("正在解析、切块并写入 Milvus…");
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const response = await fetch(`/api/libraries/${state.libraryId}/documents`, {
+        method: "POST",
+        body: form
+      });
+      if (!response.ok) {
+        throw new Error(await response.text() || `HTTP ${response.status}`);
+      }
+      input.value = "";
+      await loadDocuments(state.libraryId);
+      await loadLibraries();
+      toast("资料已建立索引");
+    } catch (error) {
+      toast(`上传失败：${error.message}`);
+    } finally {
+      hideSpinner();
+    }
+  }
+
+  async function deleteDocument(doc) {
+    if (!confirm(`删除资料「${doc.filename}」及其向量索引？`)) return;
+    showSpinner("正在删除索引…");
+    try {
+      await api(`/api/documents/${doc.id}`, { method: "DELETE" });
+      await loadDocuments(state.libraryId);
+      await loadLibraries();
+      toast("已删除");
+    } catch (error) {
+      toast(`删除失败：${error.message}`);
+    } finally {
+      hideSpinner();
+    }
+  }
+
+  $("doc-upload").addEventListener("click", uploadDocument);
+  $("library-btn").addEventListener("click", showLibraries);
+  $("library-back").addEventListener("click", closeLibraryDetail);
+  $("library-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const name = $("library-name").value.trim();
+    if (!name) return;
+    try {
+      await api("/api/libraries", {
+        method: "POST",
+        body: JSON.stringify({ name })
+      });
+      $("library-name").value = "";
+      await loadLibraries();
+      toast("资料库已创建");
+    } catch (error) {
+      toast(`创建失败：${error.message}`);
+    }
+  });
+
   $("home-btn").addEventListener("click", showHome);
   $("back-home").addEventListener("click", showHome);
   $("new-path-btn").addEventListener("click", () => {
@@ -1062,10 +1380,16 @@
     event.preventDefault();
     const topic = $("topic").value.trim();
     if (!topic) return;
+    const libraryIds = [...document.querySelectorAll("#path-libraries input:checked")]
+      .map((input) => input.value);
     try {
       const path = await api("/api/paths", {
         method: "POST",
-        body: JSON.stringify({ topic, goal: $("goal").value.trim() })
+        body: JSON.stringify({
+          topic,
+          goal: $("goal").value.trim(),
+          libraryIds
+        })
       });
       $("topic").value = "";
       $("goal").value = "";
@@ -1086,9 +1410,23 @@
       document.documentElement.style.setProperty("--chat-width", savedWidth);
     }
     const params = new URLSearchParams(location.search);
+    const libraryId = params.get("library");
+    if (libraryId) {
+      showLibraries();
+      const libraries = await api("/api/libraries");
+      const library = libraries.find((item) => item.id === libraryId);
+      if (library) {
+        openLibrary(library);
+      }
+      return;
+    }
+    if (params.get("view") === "library") {
+      showLibraries();
+      return;
+    }
     const pathId = params.get("path");
     if (!pathId) {
-      await loadPaths();
+      await Promise.all([loadPaths(), loadLibraries()]);
       return;
     }
     await openPath(pathId);
