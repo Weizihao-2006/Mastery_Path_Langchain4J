@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -37,6 +38,8 @@ public class LearningService {
     private final ChatMessageRepository messageRepository;
     private final QuestionRepository questionRepository;
     private final QuestionAttemptRepository attemptRepository;
+    private final PathLibraryRepository pathLibraryRepository;
+    private final KnowledgeLibraryRepository knowledgeLibraryRepository;
 
     private final QuestionCardMapper questionCardMapper;
     private final LearningViewMapper viewMapper;
@@ -46,7 +49,24 @@ public class LearningService {
 
     @Transactional
     public PathView createPath(String topic, String goal) {
+        return createPath(topic, goal, List.of());
+    }
+
+    @Transactional
+    public PathView createPath(String topic, String goal, List<String> libraryIds) {
         LearningPath path = pathRepository.save(LearningPath.create(topic.strip(), goal));
+        if (libraryIds != null) {
+            for (String libraryId : new LinkedHashSet<>(libraryIds)) {
+                if (libraryId == null || libraryId.isBlank()) {
+                    continue;
+                }
+                if (!knowledgeLibraryRepository.existsById(libraryId)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "library not found: " + libraryId);
+                }
+                pathLibraryRepository.save(PathLibrary.create(path.getId(), libraryId));
+            }
+        }
         return pathViews.assemble(path);
     }
 

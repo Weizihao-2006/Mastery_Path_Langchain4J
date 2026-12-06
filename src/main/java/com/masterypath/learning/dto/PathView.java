@@ -8,5 +8,6 @@ public record PathView(
         String goal,
         String createdAt,
         String updatedAt,
+        List<PathLibraryView> libraries,
         List<ModuleView> modules) {
 }

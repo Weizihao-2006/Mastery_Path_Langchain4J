@@ -27,7 +27,8 @@ public class LearningController {
 
     @PostMapping("/paths")
     public PathView createPath(@Valid @RequestBody CreatePathRequest request) {
-        return learningService.createPath(request.topic(), request.goal());
+        return learningService.createPath(request.topic(), request.goal(),
+                request.libraryIds());
     }
 
     @PostMapping("/paths/{pathId}/outline/generate")

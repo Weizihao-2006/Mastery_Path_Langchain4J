@@ -4,6 +4,7 @@ import com.masterypath.learning.dto.KnowledgePointView;
 import com.masterypath.learning.dto.LearningTargetView;
 import com.masterypath.learning.dto.MessageView;
 import com.masterypath.learning.dto.ModuleView;
+import com.masterypath.learning.dto.PathLibraryView;
 import com.masterypath.learning.dto.PathSummary;
 import com.masterypath.learning.dto.PathView;
 import com.masterypath.learning.dto.SessionView;
@@ -47,8 +48,8 @@ public class LearningViewMapper {
                 points.stream().map(this::toKnowledgePointView).toList());
     }
 
-    public PathView toPathView(LearningPath path, List<LearningModule> modules,
-                               List<KnowledgePoint> points) {
+    public PathView toPathView(LearningPath path, List<PathLibraryView> libraries,
+                               List<LearningModule> modules, List<KnowledgePoint> points) {
         Map<String, List<KnowledgePoint>> byModule = points.stream()
                 .collect(Collectors.groupingBy(KnowledgePoint::getModuleId));
         List<ModuleView> moduleViews = modules.stream()
@@ -56,7 +57,7 @@ public class LearningViewMapper {
                         byModule.getOrDefault(module.getId(), List.of())))
                 .toList();
         return new PathView(path.getId(), path.getTopic(), path.getGoal(),
-                path.getCreatedAt(), path.getUpdatedAt(), moduleViews);
+                path.getCreatedAt(), path.getUpdatedAt(), libraries, moduleViews);
     }
 
     public PathSummary toPathSummary(LearningPath path, int moduleCount, int pointCount) {
