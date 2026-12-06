@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+import com.masterypath.chat.TutorMemoryNotifier;
 import com.masterypath.learning.dto.*;
 import com.masterypath.learning.outline.OutlineService;
 import com.masterypath.learning.service.LearningService;
@@ -24,6 +25,7 @@ public class LearningController {
 
     private final LearningService learningService;
     private final OutlineService outlineService;
+    private final TutorMemoryNotifier tutorMemoryNotifier;
 
     @PostMapping("/paths")
     public PathView createPath(@Valid @RequestBody CreatePathRequest request) {
@@ -103,6 +105,9 @@ public class LearningController {
     public AttemptResult submitAnswer(@PathVariable String sessionId,
                                       @PathVariable String questionId,
                                       @Valid @RequestBody AttemptRequest request) {
-        return learningService.submitAnswer(sessionId, questionId, request.answer());
+        AttemptResult result = learningService.submitAnswer(
+                sessionId, questionId, request.answer());
+        tutorMemoryNotifier.recordCardAttempt(sessionId, questionId, request.answer(), result);
+        return result;
     }
 }

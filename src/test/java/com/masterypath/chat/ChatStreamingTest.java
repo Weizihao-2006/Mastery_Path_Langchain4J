@@ -1,6 +1,9 @@
 package com.masterypath.chat;
 
+import com.masterypath.learning.dto.AttemptResult;
 import com.masterypath.learning.dto.MessageView;
+import com.masterypath.learning.entity.Question;
+import com.masterypath.learning.service.LearningService;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
@@ -80,6 +83,9 @@ class ChatStreamingTest {
     @Autowired
     TestRestTemplate rest;
 
+    @Autowired
+    LearningService learningService;
+
     @LocalServerPort
     int port;
 
@@ -91,16 +97,7 @@ class ChatStreamingTest {
                 "/api/paths/" + path.get("id") + "/sessions",
                 Map.of("mode", "study"), Map.class);
 
-        HttpClient client = HttpClient.newHttpClient();
-        HttpRequest request = HttpRequest.newBuilder(
-                        URI.create("http://127.0.0.1:" + port
-                                + "/api/chat/sessions/" + session.get("id") + "/turns"))
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString("{\"message\":\"你好\"}"))
-                .build();
-
-        HttpResponse<String> response = client.send(request,
-                HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        HttpResponse<String> response = sendTurn((String) session.get("id"), "你好");
 
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.headers().firstValue("content-type").orElse(""))
@@ -114,6 +111,54 @@ class ChatStreamingTest {
                 .containsExactly("user", "assistant");
         assertThat(messages[0].content()).isEqualTo("你好");
         assertThat(messages[1].content()).isEqualTo("你好");
+    }
+
+    @Test
+    void cardAttemptIsVisibleInTutorMemory() throws Exception {
+        Map<?, ?> path = rest.postForObject("/api/paths",
+                Map.of("topic", "一次函数", "goal", "理解斜率"), Map.class);
+        Map<?, ?> module = rest.postForObject(
+                "/api/paths/" + path.get("id") + "/modules",
+                Map.of("title", "一次函数的概念"), Map.class);
+        Map<?, ?> point = rest.postForObject(
+                "/api/modules/" + module.get("id") + "/knowledge-points",
+                Map.of("title", "斜率", "type", "concept"), Map.class);
+        Map<?, ?> session = rest.postForObject(
+                "/api/paths/" + path.get("id") + "/sessions",
+                Map.of("mode", "study", "knowledge_point_id", point.get("id")), Map.class);
+        String sessionId = (String) session.get("id");
+
+        Question question = learningService.createQuestion(sessionId, "choice",
+                "card-attempt-probe-42",
+                "[{\"label\":\"A\",\"body\":\"1\"},{\"label\":\"B\",\"body\":\"2\"}]",
+                "B", "B 是正确答案");
+
+        AttemptResult attempt = rest.postForObject(
+                "/api/sessions/" + sessionId + "/questions/" + question.getId() + "/attempts",
+                Map.of("answer", "B"), AttemptResult.class);
+        assertThat(attempt.result()).isEqualTo("correct");
+
+        LAST_REQUEST.set("");
+        sendTurn(sessionId, "继续");
+
+        assertThat(LAST_REQUEST.get()).contains("card-attempt-probe-42");
+        MessageView[] messages = rest.getForObject(
+                "/api/sessions/" + sessionId + "/messages", MessageView[].class);
+        assertThat(messages).extracting(MessageView::role)
+                .containsExactly("user", "assistant");
+    }
+
+    private HttpResponse<String> sendTurn(String sessionId, String message) throws Exception {
+        HttpClient client = HttpClient.newHttpClient();
+        HttpRequest request = HttpRequest.newBuilder(
+                        URI.create("http://127.0.0.1:" + port
+                                + "/api/chat/sessions/" + sessionId + "/turns"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(
+                        "{\"message\":\"" + message + "\"}"))
+                .build();
+        return client.send(request,
+                HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
     }
 
     private static void handle(HttpExchange exchange) throws IOException {

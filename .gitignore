@@ -27,3 +27,7 @@ Thumbs.db
 # Logs
 *.log
 logs/
+
+# Local scratch / temporary verification output
+.tmp-ui/
+.tmp/
