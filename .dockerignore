@@ -1,0 +1,26 @@
+# build output
+target
+data
+
+# vcs / ide
+.git
+.gitignore
+.idea
+.vscode
+
+# local secrets / overrides (never bake into the image)
+src/main/resources/application-local.yml
+src/main/resources/application-local.yaml
+.env
+.env.*
+
+# local scratch / logs
+*.log
+.tmp-ui
+.tmp
+
+# docs / docker files are not needed inside the image
+README.md
+docker-compose.yml
+Dockerfile
+.dockerignore
