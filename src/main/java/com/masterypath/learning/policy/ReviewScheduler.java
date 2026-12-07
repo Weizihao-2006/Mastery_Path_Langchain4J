@@ -23,4 +23,10 @@ public final class ReviewScheduler {
         int interval = currentIntervalDays <= 0 ? FIRST_INTERVAL_DAYS : currentIntervalDays;
         return new Schedule(interval, now.plus(interval, ChronoUnit.DAYS).toString());
     }
+
+    /** 到期判断与存储格式保持一致：ISO-8601 字符串可直接按字典序比较。 */
+    public static boolean isDue(String reviewDueAt, Instant now) {
+        return reviewDueAt != null && !reviewDueAt.isBlank()
+                && reviewDueAt.compareTo(now.toString()) <= 0;
+    }
 }

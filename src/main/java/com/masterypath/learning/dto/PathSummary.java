@@ -6,5 +6,6 @@ public record PathSummary(
         String goal,
         String createdAt,
         int moduleCount,
-        int knowledgePointCount) {
+        int knowledgePointCount,
+        int dueReviewCount) {
 }

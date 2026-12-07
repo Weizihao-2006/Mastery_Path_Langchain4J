@@ -151,6 +151,13 @@
     box-shadow: var(--shadow-sm), inset 0 0 0 1px var(--border);
   }
   .rail-path.active .icon { color: var(--primary); }
+  .rail-dot {
+    width: 7px; height: 7px;
+    margin-left: auto;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #ef4444;
+  }
   .rail-empty { padding: 6px 10px; font-size: 12.5px; color: var(--faint-text); }
 
   .rail-footer { margin-top: auto; padding-top: 18px; }
@@ -384,6 +391,14 @@
     box-shadow: var(--shadow-md);
   }
   .path-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .path-card-top-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .review-dot {
+    width: 9px; height: 9px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #ef4444;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, .14);
+  }
   .card-icon {
     width: 42px; height: 42px;
     display: grid; place-items: center;
@@ -436,6 +451,8 @@
     font-weight: 600;
   }
   .meta-chip .icon { font-size: 13px; color: #8b91ab; }
+  .meta-chip.review-chip { color: #b91c1c; background: #fef2f2; }
+  .meta-chip.review-chip .icon { color: #ef4444; }
 
   .home-empty { color: var(--muted-text); font-size: 13.5px; padding: 8px 2px 16px; }
   .empty-state {
@@ -799,6 +816,8 @@
   .ov-stat.learning .ov-dot { background: #5b6cff; }
   .ov-stat.fresh { color: #64748b; background: #f1f3f9; }
   .ov-stat.fresh .ov-dot { background: #c3c8dc; }
+  .ov-stat.due { color: #b91c1c; background: #fef2f2; }
+  .ov-stat.due .ov-dot { background: #ef4444; }
 
   /* outline empty */
   .outline-empty {
@@ -935,6 +954,19 @@
   .status-chip.mastered { color: #047857; background: #e7f8f0; }
   .status-chip.learning { color: #1d4ed8; background: #eaf0ff; }
   .status-chip.new { color: #6b7280; background: #f2f3f8; }
+  .due-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 10.5px;
+    font-weight: 750;
+  }
+  .due-badge .icon { font-size: 11px; }
 
   .learn-btn {
     flex-shrink: 0;
@@ -1474,6 +1506,7 @@
               <div class="ov-stat mastered"><span class="ov-dot"></span><b id="overview-mastered">0</b><span>已掌握</span></div>
               <div class="ov-stat learning"><span class="ov-dot"></span><b id="overview-learning">0</b><span>学习中</span></div>
               <div class="ov-stat fresh"><span class="ov-dot"></span><b id="overview-new">0</b><span>未开始</span></div>
+              <div class="ov-stat due"><span class="ov-dot"></span><b id="overview-due">0</b><span>待复习</span></div>
             </div>
           </div>
 
@@ -1551,8 +1584,8 @@
     return button;
   }
 
-  function metaChip(name, text) {
-    const chip = el("span", "meta-chip");
+  function metaChip(name, text, className) {
+    const chip = el("span", "meta-chip" + (className ? " " + className : ""));
     chip.appendChild(iconEl(name));
     chip.appendChild(document.createTextNode(text));
     return chip;
@@ -1573,6 +1606,12 @@
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return "";
     return `${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()}`;
+  }
+
+  function isDue(iso) {
+    if (!iso) return false;
+    const time = new Date(iso).getTime();
+    return Number.isFinite(time) && time <= Date.now();
   }
 
   async function api(url, options = {}) {
@@ -1666,9 +1705,17 @@
       const iconTile = el("span", "card-icon");
       iconTile.appendChild(iconEl("book-open"));
       top.appendChild(iconTile);
+
+      const topRight = el("div", "path-card-top-right");
+      if (path.dueReviewCount > 0) {
+        const dot = el("span", "review-dot");
+        dot.title = `${path.dueReviewCount} 个知识点待复习`;
+        topRight.appendChild(dot);
+      }
       const arrow = el("span", "card-arrow");
       arrow.appendChild(iconEl("arrow-right"));
-      top.appendChild(arrow);
+      topRight.appendChild(arrow);
+      top.appendChild(topRight);
       card.appendChild(top);
 
       card.appendChild(el("div", "path-card-title", path.topic));
@@ -1677,6 +1724,9 @@
       const meta = el("div", "path-card-meta");
       meta.appendChild(metaChip("layers", `${path.moduleCount} 个模块`));
       meta.appendChild(metaChip("check-circle", `${path.knowledgePointCount} 个知识点`));
+      if (path.dueReviewCount > 0) {
+        meta.appendChild(metaChip("clock", `${path.dueReviewCount} 待复习`, "review-chip"));
+      }
       const created = formatDate(path.createdAt);
       if (created) meta.appendChild(metaChip("clock", created));
       card.appendChild(meta);
@@ -1688,6 +1738,11 @@
       item.type = "button";
       item.appendChild(iconEl("book"));
       item.appendChild(el("span", "rail-path-label", path.topic));
+      if (path.dueReviewCount > 0) {
+        const dot = el("span", "rail-dot");
+        dot.title = `${path.dueReviewCount} 个知识点待复习`;
+        item.appendChild(dot);
+      }
       if (path.id === state.pathId) item.classList.add("active");
       item.addEventListener("click", () => openPath(path.id));
       rail.appendChild(item);
@@ -1891,6 +1946,7 @@
     const total = points.length;
     const mastered = points.filter((point) => masteryClass(point) === "mastered").length;
     const learning = points.filter((point) => masteryClass(point) === "learning").length;
+    const due = points.filter((point) => isDue(point.reviewDueAt)).length;
     const overall = total
       ? Math.round(points.reduce((sum, point) => sum + point.mastery, 0) / total * 100)
       : 0;
@@ -1901,6 +1957,7 @@
     $("overview-mastered").textContent = String(mastered);
     $("overview-learning").textContent = String(learning);
     $("overview-new").textContent = String(total - mastered - learning);
+    $("overview-due").textContent = String(due);
   }
 
   function renderMap(path) {
@@ -1934,6 +1991,7 @@
 
       for (const point of module.knowledgePoints) {
         const status = masteryClass(point);
+        const due = isDue(point.reviewDueAt);
         const row = el("div", "kp-row");
         const info = el("div", "kp-info");
 
@@ -1951,13 +2009,20 @@
         metaRow.appendChild(bar);
         metaRow.appendChild(el("span", "mastery-pct", `${Math.round(point.mastery * 100)}%`));
         metaRow.appendChild(el("span", `status-chip ${status}`, STATUS_LABEL[status]));
+        if (due) {
+          const badge = el("span", "due-badge");
+          badge.appendChild(iconEl("clock"));
+          badge.appendChild(document.createTextNode("待复习"));
+          metaRow.appendChild(badge);
+        }
         info.appendChild(metaRow);
         row.appendChild(info);
 
-        const learn = el("button", `learn-btn${status === "mastered" ? " review" : ""}`);
+        const review = status === "mastered" || due;
+        const learn = el("button", `learn-btn${review ? " review" : ""}`);
         learn.type = "button";
-        learn.appendChild(iconEl(status === "mastered" ? "rotate" : "play"));
-        learn.appendChild(document.createTextNode(status === "mastered" ? "复习" : "学习"));
+        learn.appendChild(iconEl(review ? "rotate" : "play"));
+        learn.appendChild(document.createTextNode(review ? "复习" : "学习"));
         learn.addEventListener("click", () => startLearning(point, module.title));
         row.appendChild(learn);
         card.appendChild(row);

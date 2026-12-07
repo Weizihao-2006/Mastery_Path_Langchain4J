@@ -227,13 +227,12 @@ public class LearningService {
     @Transactional(readOnly = true)
     public List<LearningTargetView> reviewTargets(String pathId) {
         requirePath(pathId);
-        String now = Instant.now().toString();
+        Instant now = Instant.now();
         List<LearningTargetView> targets = new java.util.ArrayList<>();
         for (LearningModule module : moduleRepository.findByPathIdOrderBySortOrderAsc(pathId)) {
             for (KnowledgePoint point : knowledgePointRepository
                     .findByModuleIdOrderByCreatedAtAsc(module.getId())) {
-                if (point.getReviewDueAt() != null
-                        && point.getReviewDueAt().compareTo(now) <= 0) {
+                if (ReviewScheduler.isDue(point.getReviewDueAt(), now)) {
                     targets.add(viewMapper.toLearningTargetView(module, point));
                 }
             }

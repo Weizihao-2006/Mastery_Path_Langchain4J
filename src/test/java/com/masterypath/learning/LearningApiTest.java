@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.masterypath.learning.dto.KnowledgePointView;
 import com.masterypath.learning.dto.MessageView;
 import com.masterypath.learning.dto.ModuleView;
+import com.masterypath.learning.dto.PathSummary;
 import com.masterypath.learning.dto.PathView;
 import com.masterypath.learning.dto.SessionView;
 
@@ -16,6 +17,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -67,6 +69,34 @@ class LearningApiTest {
         assertThat(session.mode()).isEqualTo("study");
         assertThat(rest.getForObject("/api/sessions/" + session.id() + "/messages",
                 MessageView[].class)).isEmpty();
+    }
+
+    @Test
+    void pathSummaryIncludesDueReviewCount() {
+        PathView path = rest.postForObject("/api/paths",
+                Map.of("topic", "复习统计测试", "goal", "验证待复习计数"),
+                PathView.class);
+        ModuleView module = rest.postForObject("/api/paths/" + path.id() + "/modules",
+                Map.of("title", "复习模块"), ModuleView.class);
+        KnowledgePointView point = rest.postForObject(
+                "/api/modules/" + module.id() + "/knowledge-points",
+                Map.of("title", "到期知识点", "type", "concept"),
+                KnowledgePointView.class);
+
+        assertThat(findSummary(path.id()).dueReviewCount()).isZero();
+
+        jdbc.update("update knowledge_point set review_due_at = ? where id = ?",
+                "2000-01-01T00:00:00Z", point.id());
+
+        assertThat(findSummary(path.id()).dueReviewCount()).isEqualTo(1);
+    }
+
+    private PathSummary findSummary(String pathId) {
+        PathSummary[] paths = rest.getForObject("/api/paths", PathSummary[].class);
+        return Arrays.stream(paths)
+                .filter(path -> path.id().equals(pathId))
+                .findFirst()
+                .orElseThrow();
     }
 
     @Test
