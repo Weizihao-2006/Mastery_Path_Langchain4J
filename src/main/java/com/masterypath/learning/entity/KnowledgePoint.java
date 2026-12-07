@@ -45,6 +45,9 @@ public class KnowledgePoint {
     private int intervalDays;
 
     @Column(nullable = false)
+    private int repetitions;
+
+    @Column(nullable = false)
     private String createdAt;
 
     @Column(nullable = false)

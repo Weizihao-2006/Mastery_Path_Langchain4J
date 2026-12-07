@@ -348,13 +348,20 @@ public class LearningService {
                     knowledgePoint.getMastery(), decision.result());
             knowledgePoint.setMastery(update.mastery());
             knowledgePoint.setMastered(update.mastered());
-            if ("correct".equals(decision.result())) {
-                ReviewScheduler.Schedule schedule = ReviewScheduler.afterCorrect(
-                        knowledgePoint.getIntervalDays(), Instant.now());
-                knowledgePoint.setIntervalDays(schedule.intervalDays());
-                knowledgePoint.setReviewDueAt(schedule.reviewDueAt());
-            }
-            knowledgePoint.setUpdatedAt(Instant.now().toString());
+
+            Instant now = Instant.now();
+            ReviewScheduler.Schedule schedule = ReviewScheduler.afterAttempt(
+                    knowledgePoint.getEaseFactor(),
+                    knowledgePoint.getIntervalDays(),
+                    knowledgePoint.getRepetitions(),
+                    decision.result(),
+                    now);
+            knowledgePoint.setEaseFactor(schedule.easeFactor());
+            knowledgePoint.setIntervalDays(schedule.intervalDays());
+            knowledgePoint.setRepetitions(schedule.repetitions());
+            knowledgePoint.setReviewDueAt(schedule.reviewDueAt());
+
+            knowledgePoint.setUpdatedAt(now.toString());
             knowledgePointRepository.save(knowledgePoint);
             masteryAfter = update.mastery();
         }

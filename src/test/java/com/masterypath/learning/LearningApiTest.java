@@ -1,18 +1,29 @@
 package com.masterypath.learning;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
+import com.masterypath.learning.dto.AttemptResult;
 import com.masterypath.learning.dto.KnowledgePointView;
 import com.masterypath.learning.dto.MessageView;
 import com.masterypath.learning.dto.ModuleView;
 import com.masterypath.learning.dto.PathSummary;
 import com.masterypath.learning.dto.PathView;
 import com.masterypath.learning.dto.SessionView;
+import com.masterypath.learning.entity.Question;
+import com.masterypath.learning.service.LearningService;
+
+import dev.langchain4j.store.memory.chat.ChatMemoryStore;
+import dev.langchain4j.store.memory.chat.InMemoryChatMemoryStore;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -22,7 +33,18 @@ import java.util.List;
 import java.util.Map;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@Import(LearningApiTest.MemoryConfig.class)
 class LearningApiTest {
+
+    @TestConfiguration
+    static class MemoryConfig {
+
+        @Bean
+        @Primary
+        ChatMemoryStore testChatMemoryStore() {
+            return new InMemoryChatMemoryStore();
+        }
+    }
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
@@ -38,6 +60,9 @@ class LearningApiTest {
 
     @Autowired
     JdbcTemplate jdbc;
+
+    @Autowired
+    LearningService learningService;
 
     @Test
     void createsPathModuleKnowledgePointAndSession() {
@@ -89,6 +114,43 @@ class LearningApiTest {
                 "2000-01-01T00:00:00Z", point.id());
 
         assertThat(findSummary(path.id()).dueReviewCount()).isEqualTo(1);
+    }
+
+    @Test
+    void correctAnswerAdvancesReviewSchedule() {
+        PathView path = rest.postForObject("/api/paths",
+                Map.of("topic", "复习调度测试", "goal", "验证 SM-2"),
+                PathView.class);
+        ModuleView module = rest.postForObject("/api/paths/" + path.id() + "/modules",
+                Map.of("title", "调度模块"), ModuleView.class);
+        KnowledgePointView point = rest.postForObject(
+                "/api/modules/" + module.id() + "/knowledge-points",
+                Map.of("title", "调度知识点", "type", "concept"),
+                KnowledgePointView.class);
+        SessionView session = rest.postForObject(
+                "/api/paths/" + path.id() + "/sessions",
+                Map.of("mode", "study", "knowledge_point_id", point.id()),
+                SessionView.class);
+
+        Question question = learningService.createQuestion(session.id(), "choice",
+                "1 + 1 = ?",
+                "[{\"label\":\"A\",\"body\":\"1\"},{\"label\":\"B\",\"body\":\"2\"}]",
+                "B", "B 正确");
+
+        AttemptResult result = rest.postForObject(
+                "/api/sessions/" + session.id() + "/questions/" + question.getId()
+                        + "/attempts",
+                Map.of("answer", "B"), AttemptResult.class);
+        assertThat(result.result()).isEqualTo("correct");
+
+        Map<String, Object> row = jdbc.queryForMap(
+                "select ease_factor, interval_days, repetitions, review_due_at "
+                        + "from knowledge_point where id = ?", point.id());
+        assertThat(((Number) row.get("interval_days")).intValue()).isEqualTo(1);
+        assertThat(((Number) row.get("repetitions")).intValue()).isEqualTo(1);
+        assertThat(((Number) row.get("ease_factor")).doubleValue())
+                .isCloseTo(2.6, within(1e-9));
+        assertThat(row.get("review_due_at")).isNotNull();
     }
 
     private PathSummary findSummary(String pathId) {
