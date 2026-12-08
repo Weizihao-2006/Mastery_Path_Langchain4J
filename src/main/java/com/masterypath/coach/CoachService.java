@@ -33,6 +33,8 @@ import java.util.Optional;
  *   <li>{@link CoachRunStore}：run / step 的持久化与终态流转；</li>
  *   <li>{@link CoachTargetResolver}：路径 / 模块 / 知识点校验；</li>
  *   <li>{@link CoachContextBuilder}：拼装给模型的上下文；</li>
+ *   <li>{@link CoachMaterialSearch}：检索关联资料库；</li>
+ *   <li>{@link CoachMistakeReader}：整理最近错题；</li>
  *   <li>{@link CoachQuestionFactory}：把模型草稿落成题目；</li>
  *   <li>{@link CoachViewAssembler}：组装前端视图；</li>
  *   <li>{@link CoachPlanner}：让模型选择下一步动作。</li>
@@ -54,6 +56,8 @@ public class CoachService {
     private final CoachRunStore runStore;
     private final CoachTargetResolver targetResolver;
     private final CoachContextBuilder contextBuilder;
+    private final CoachMaterialSearch materialSearch;
+    private final CoachMistakeReader mistakeReader;
     private final CoachQuestionFactory questionFactory;
     private final CoachViewAssembler viewAssembler;
     private final CoachPlanner planner;
@@ -201,7 +205,7 @@ public class CoachService {
                 return;
             }
 
-            // 让模型在 EXPLAIN / CREATE_QUESTION / FINISH 中选一个
+            // 让模型在 EXPLAIN / CREATE_QUESTION / SEARCH / REVIEW_MISTAKES / HINT / FINISH 中选一个
             CoachDecision decision;
             try {
                 decision = planner.decide(contextBuilder.build(run, point));
@@ -216,6 +220,22 @@ public class CoachService {
                     String text = CoachText.firstNonBlank(decision.explanation(),
                             decision.reason(), "先理解这个概念，再继续练习。");
                     runStore.recordStep(run, CoachStepType.EXPLAIN, "讲解", text, "neutral");
+                }
+                case "SEARCH" -> {
+                    // 检索资料：结果写入 MATERIAL 步骤，下一轮模型可以看到
+                    String content = materialSearch.search(run, decision.query());
+                    runStore.recordStep(run, CoachStepType.MATERIAL, "检索资料", content, "neutral");
+                }
+                case "REVIEW_MISTAKES" -> {
+                    // 错题回顾：把最近错题整理成一条步骤，供模型针对错因讲解
+                    String content = mistakeReader.review(run);
+                    runStore.recordStep(run, CoachStepType.MISTAKE, "错题回顾", content, "warn");
+                }
+                case "HINT" -> {
+                    // 提示：只给方向，不直接给答案；记录后继续循环
+                    String hint = CoachText.firstNonBlank(decision.hint(), decision.reason(),
+                            "先回到定义中的成立条件，再判断哪个选项不符合。");
+                    runStore.recordStep(run, CoachStepType.HINT, "提示", hint, "warn");
                 }
                 case "CREATE_QUESTION" -> {
                     // 出题：保存题目，run 暂停等待作答

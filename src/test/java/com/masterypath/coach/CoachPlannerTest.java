@@ -78,4 +78,56 @@ class CoachPlannerTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("至少需要 2 个选项");
     }
+
+    @Test
+    void parsesSearchDecision() {
+        when(chatModel.chat(anyString())).thenReturn(
+                "{\"action\":\"SEARCH\",\"reason\":\"查资料\",\"query\":\"二次函数 顶点式\"}");
+
+        CoachDecision decision = planner.decide("context");
+
+        assertThat(decision.action()).isEqualTo("SEARCH");
+        assertThat(decision.query()).isEqualTo("二次函数 顶点式");
+    }
+
+    @Test
+    void parsesReviewMistakesDecision() {
+        when(chatModel.chat(anyString())).thenReturn(
+                "{\"action\":\"REVIEW_MISTAKES\",\"reason\":\"看错题\"}");
+
+        CoachDecision decision = planner.decide("context");
+
+        assertThat(decision.action()).isEqualTo("REVIEW_MISTAKES");
+    }
+
+    @Test
+    void parsesHintDecision() {
+        when(chatModel.chat(anyString())).thenReturn(
+                "{\"action\":\"HINT\",\"reason\":\"给提示\",\"hint\":\"先看成立条件\"}");
+
+        CoachDecision decision = planner.decide("context");
+
+        assertThat(decision.action()).isEqualTo("HINT");
+        assertThat(decision.hint()).isEqualTo("先看成立条件");
+    }
+
+    @Test
+    void rejectsSearchWithoutQuery() {
+        when(chatModel.chat(anyString())).thenReturn(
+                "{\"action\":\"SEARCH\",\"reason\":\"查资料\"}");
+
+        assertThatThrownBy(() -> planner.decide("context"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("query");
+    }
+
+    @Test
+    void rejectsHintWithoutHint() {
+        when(chatModel.chat(anyString())).thenReturn(
+                "{\"action\":\"HINT\",\"reason\":\"给提示\"}");
+
+        assertThatThrownBy(() -> planner.decide("context"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("hint");
+    }
 }

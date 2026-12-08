@@ -1232,6 +1232,9 @@
   .coach-step.observation.partial .coach-step-icon { background: #fff4e0; color: #b45309; }
   .coach-step.finish .coach-step-icon { background: #f3edff; color: #7c3aed; }
   .coach-step.error .coach-step-icon { background: #fef2f2; color: #b91c1c; }
+  .coach-step.material .coach-step-icon { background: #e4f9fd; color: #0891b2; }
+  .coach-step.mistake .coach-step-icon { background: #fef2f2; color: #b91c1c; }
+  .coach-step.hint .coach-step-icon { background: #fff4e0; color: #b45309; }
   .coach-step-body { flex: 1; min-width: 0; }
   .coach-step-title {
     font-size: 10.5px;
@@ -1252,6 +1255,8 @@
   .coach-step.observation.incorrect .coach-step-content { color: #b91c1c; }
   .coach-step.observation.partial .coach-step-content { color: #92400e; }
   .coach-step.error .coach-step-content { color: #b91c1c; }
+  .coach-step.mistake .coach-step-content { color: #92400e; }
+  .coach-step.hint .coach-step-content { color: #92400e; }
   .coach-actions {
     flex-shrink: 0;
     display: flex;
@@ -1694,6 +1699,9 @@
     EXPLAIN: "lightbulb",
     QUESTION: "help",
     OBSERVATION: "check-circle",
+    MATERIAL: "search",
+    MISTAKE: "alert",
+    HINT: "zap",
     FINISH: "award",
     ERROR: "alert"
   };

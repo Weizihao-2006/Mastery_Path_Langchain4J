@@ -9,6 +9,8 @@ public record CoachDecision(
         String action,
         String reason,
         String explanation,
+        String query,
+        String hint,
         CoachQuestionDraft question,
         String summary) {
 

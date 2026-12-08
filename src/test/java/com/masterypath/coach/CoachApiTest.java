@@ -69,13 +69,13 @@ class CoachApiTest {
                 Map.of("title", "教练知识点", "type", "concept"), KnowledgePointView.class);
 
         when(planner.decide(anyString())).thenReturn(
-                new CoachDecision("EXPLAIN", "先讲解", "先理解概念。", null, null),
-                new CoachDecision("CREATE_QUESTION", "检验理解", null,
+                new CoachDecision("EXPLAIN", "先讲解", "先理解概念。", null, null, null, null),
+                new CoachDecision("CREATE_QUESTION", "检验理解", null, null, null,
                         new CoachDecision.CoachQuestionDraft("choice", "1 + 1 = ?",
                                 List.of(new CoachDecision.OptionDraft("A", "1"),
                                         new CoachDecision.OptionDraft("B", "2")),
                                 "B", "B 正确"), null),
-                new CoachDecision("FINISH", "结束", null, null, "本次教练完成。"));
+                new CoachDecision("FINISH", "结束", null, null, null, null, "本次教练完成。"));
 
         CoachRunView started = rest.postForObject("/api/coach/runs",
                 Map.of("pathId", path.id(), "knowledgePointId", point.id()),
@@ -99,5 +99,34 @@ class CoachApiTest {
         assertThat(advanced.status()).isEqualTo("COMPLETED");
         assertThat(advanced.steps()).extracting(CoachStepView::type)
                 .contains("OBSERVATION", "FINISH");
+    }
+
+    @Test
+    void coachCanSearchReviewAndHint() {
+        PathView path = rest.postForObject("/api/paths",
+                Map.of("topic", "教练工具测试", "goal", "验证检索/错题/提示"), PathView.class);
+        ModuleView module = rest.postForObject("/api/paths/" + path.id() + "/modules",
+                Map.of("title", "工具模块"), ModuleView.class);
+        KnowledgePointView point = rest.postForObject(
+                "/api/modules/" + module.id() + "/knowledge-points",
+                Map.of("title", "工具知识点", "type", "concept"), KnowledgePointView.class);
+
+        when(planner.decide(anyString())).thenReturn(
+                new CoachDecision("SEARCH", "查资料", null, "斜率", null, null, null),
+                new CoachDecision("REVIEW_MISTAKES", "看错题", null, null, null, null, null),
+                new CoachDecision("HINT", "给提示", null, null, "先看成立条件", null, null),
+                new CoachDecision("CREATE_QUESTION", "检验", null, null, null,
+                        new CoachDecision.CoachQuestionDraft("choice", "1 + 1 = ?",
+                                List.of(new CoachDecision.OptionDraft("A", "1"),
+                                        new CoachDecision.OptionDraft("B", "2")),
+                                "B", "B 正确"), null));
+
+        CoachRunView started = rest.postForObject("/api/coach/runs",
+                Map.of("pathId", path.id(), "knowledgePointId", point.id()),
+                CoachRunView.class);
+
+        assertThat(started.status()).isEqualTo("WAITING_ANSWER");
+        assertThat(started.steps()).extracting(CoachStepView::type)
+                .contains("MATERIAL", "MISTAKE", "HINT", "QUESTION");
     }
 }

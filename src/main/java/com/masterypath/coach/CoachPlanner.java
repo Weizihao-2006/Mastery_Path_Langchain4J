@@ -39,13 +39,21 @@ public class CoachPlanner {
                 2. 出题：
                 {"action":"CREATE_QUESTION","reason":"为什么出这道题","question":{"type":"choice","prompt":"题干","options":[{"label":"A","body":"选项内容"},{"label":"B","body":"选项内容"}],"expectedAnswer":"B","explanation":"解析"}}
                 简答题把 type 设为 "short"，options 设为 []，expectedAnswer 写标准答案。
-                3. 结束：
+                3. 检索资料：
+                {"action":"SEARCH","reason":"为什么需要查资料","query":"具体检索关键词"}
+                4. 回顾错题：
+                {"action":"REVIEW_MISTAKES","reason":"为什么需要回顾错题"}
+                5. 给提示：
+                {"action":"HINT","reason":"为什么给提示","hint":"不能直接泄露答案的提示"}
+                6. 结束：
                 {"action":"FINISH","reason":"为什么结束","summary":"给学习者的总结"}
 
                 规则：
                 - 先判断当前掌握度、最近作答和已有步骤，再决定下一步。
+                - 需要依据关联资料库的精确内容时，先 SEARCH，再讲解或出题；不要空泛地反复检索。
                 - 已经讲解过同一个点，优先出题检验；不要连续重复同一道题。
-                - 连续 2 次未答对时，换一种讲法或降低难度。
+                - 连续 2 次未答对时，优先 REVIEW_MISTAKES 或 HINT，再换一种讲法或降低难度。
+                - HINT 只给方向，不能直接说出答案。
                 - 选择题必须有 2-4 个选项，expectedAnswer 必须是其中一个 label。
                 - 只出 choice 或 short，不要出 open。
                 - 题目和讲解不要直接泄露标准答案；解析放在 explanation。
@@ -76,17 +84,30 @@ public class CoachPlanner {
             throw new IllegalArgumentException("教练决策为空");
         }
         String action = trim(decision.action()).toUpperCase(Locale.ROOT);
-        if (!action.equals("EXPLAIN") && !action.equals("CREATE_QUESTION")
-                && !action.equals("FINISH")) {
-            throw new IllegalArgumentException("未知的教练动作: " + decision.action());
-        }
-        if (action.equals("EXPLAIN") && trim(decision.explanation()).isBlank()) {
-            throw new IllegalArgumentException("EXPLAIN 缺少 explanation");
-        }
-        if (action.equals("CREATE_QUESTION")) {
-            validateQuestion(decision.question());
+        switch (action) {
+            case "EXPLAIN" -> {
+                if (trim(decision.explanation()).isBlank()) {
+                    throw new IllegalArgumentException("EXPLAIN 缺少 explanation");
+                }
+            }
+            case "CREATE_QUESTION" -> validateQuestion(decision.question());
+            case "SEARCH" -> {
+                if (trim(decision.query()).isBlank()) {
+                    throw new IllegalArgumentException("SEARCH 缺少 query");
+                }
+            }
+            case "HINT" -> {
+                if (trim(decision.hint()).isBlank()) {
+                    throw new IllegalArgumentException("HINT 缺少 hint");
+                }
+            }
+            case "REVIEW_MISTAKES", "FINISH" -> {
+                // 这两个动作不需要额外参数
+            }
+            default -> throw new IllegalArgumentException("未知的教练动作: " + decision.action());
         }
         return new CoachDecision(action, trim(decision.reason()), trim(decision.explanation()),
+                trim(decision.query()), trim(decision.hint()),
                 normalizeQuestion(decision.question()), trim(decision.summary()));
     }
 

@@ -76,13 +76,18 @@ public class CoachContextBuilder {
             sb.append("- 暂无\n");
         }
 
-        // 最近步骤：避免重复讲解或重复出题
+        // 最近步骤：避免重复讲解或重复出题；资料和错题保留更多内容
         List<CoachStep> steps = runStore.steps(run.getId());
         sb.append("最近步骤：\n");
         for (int i = Math.max(0, steps.size() - 6); i < steps.size(); i++) {
             CoachStep step = steps.get(i);
+            int limit = switch (step.getType()) {
+                case MATERIAL, MISTAKE -> 800;
+                case HINT -> 300;
+                default -> 160;
+            };
             sb.append("- ").append(step.getType()).append("：")
-                    .append(CoachText.truncate(step.getContent(), 160)).append("\n");
+                    .append(CoachText.truncate(step.getContent(), limit)).append("\n");
         }
         return sb.toString();
     }
