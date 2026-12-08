@@ -1,0 +1,14 @@
+package com.masterypath.coach;
+
+public enum CoachStatus {
+    RUNNING,
+    WAITING_ANSWER,
+    COMPLETED,
+    STOPPED,
+    FAILED;
+
+    /** 终态：不会再被推进。 */
+    public boolean isTerminal() {
+        return this == COMPLETED || this == STOPPED || this == FAILED;
+    }
+}

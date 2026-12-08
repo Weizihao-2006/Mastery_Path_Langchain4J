@@ -1132,6 +1132,138 @@
   .chat-composer button { height: 42px; padding: 0 16px; border-radius: 11px; }
   .chat-send .icon { font-size: 15px; }
 
+  /* ---------- AI coach ---------- */
+  .coach-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 32px;
+    padding: 0 11px;
+    flex-shrink: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    background: var(--surface);
+    color: #7c3aed;
+    font-size: 15px;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .coach-btn:hover { background: #f3edff; border-color: #d8c7ff; color: #6d28d9; }
+  .coach-btn-label { font-size: 12.5px; font-weight: 650; color: #6d28d9; }
+  .coach-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: .02em;
+    text-transform: none;
+  }
+  .coach-status.running { color: #4f46e5; background: #eef0ff; }
+  .coach-status.waiting { color: #1d4ed8; background: #eaf0ff; }
+  .coach-status.completed { color: #047857; background: #e7f8f0; }
+  .coach-status.stopped { color: #92400e; background: #fff4e0; }
+  .coach-status.failed { color: #b91c1c; background: #fef2f2; }
+  .coach-progress {
+    flex-shrink: 0;
+    padding: 13px 18px;
+    border-bottom: 1px solid var(--border);
+    background: #fbfbff;
+  }
+  .coach-goal {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 650;
+    color: var(--muted-text);
+  }
+  .coach-goal span:last-child { color: var(--primary-dark); font-weight: 800; }
+  .coach-bar { height: 7px; margin-top: 8px; border-radius: 999px; background: #eef0f8; overflow: hidden; }
+  .coach-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #5b6cff, #8b5cf6);
+    transition: width .3s;
+  }
+  .coach-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--faint-text);
+  }
+  .coach-timeline {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    background: linear-gradient(180deg, #ffffff, #fbfbfe);
+  }
+  .coach-empty { padding: 20px 8px; text-align: center; font-size: 13px; color: var(--muted-text); }
+  .coach-step {
+    display: flex;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  .coach-step-icon {
+    width: 30px; height: 30px;
+    flex-shrink: 0;
+    display: grid; place-items: center;
+    border-radius: 9px;
+    background: #f1f3fb;
+    color: #6b7189;
+    font-size: 15px;
+  }
+  .coach-step.explain .coach-step-icon { background: #fff4e0; color: #b45309; }
+  .coach-step.question .coach-step-icon { background: #eef0ff; color: #4f46e5; }
+  .coach-step.observation .coach-step-icon { background: #e7f8f0; color: #047857; }
+  .coach-step.observation.incorrect .coach-step-icon { background: #fef2f2; color: #b91c1c; }
+  .coach-step.observation.partial .coach-step-icon { background: #fff4e0; color: #b45309; }
+  .coach-step.finish .coach-step-icon { background: #f3edff; color: #7c3aed; }
+  .coach-step.error .coach-step-icon { background: #fef2f2; color: #b91c1c; }
+  .coach-step-body { flex: 1; min-width: 0; }
+  .coach-step-title {
+    font-size: 10.5px;
+    font-weight: 750;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--faint-text);
+  }
+  .coach-step-content {
+    margin-top: 3px;
+    font-size: 13.5px;
+    line-height: 1.65;
+    color: #2a2e48;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .coach-step.observation.correct .coach-step-content { color: #047857; }
+  .coach-step.observation.incorrect .coach-step-content { color: #b91c1c; }
+  .coach-step.observation.partial .coach-step-content { color: #92400e; }
+  .coach-step.error .coach-step-content { color: #b91c1c; }
+  .coach-actions {
+    flex-shrink: 0;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 14px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .coach-actions button { padding: 9px 14px; font-size: 13px; }
+  .coach-question { margin-top: 2px; }
+
   /* question */
   .question-card {
     padding: 16px;
@@ -1268,6 +1400,8 @@
     .mastery-bar { flex-basis: 110px; }
     .section-note { display: none; }
     .create-card { padding: 20px; }
+    .coach-btn { padding: 0 9px; }
+    .coach-btn-label { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
     .chat-stack, .chat-card, .mastery-fill, .path-card, .new-path, button.primary { transition: none !important; }
@@ -1312,6 +1446,7 @@
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></symbol>
   <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 11.5a8 8 0 0 1-8 8H5l-2 2v-10a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.2 1.8c-.9.7-1.7 1.2-1.7 2.7"/><path d="M12 17.5h.01"/></symbol>
 </defs></svg>
 
 <div class="shell">
@@ -1542,7 +1677,7 @@
 <div id="toast" class="toast" hidden></div>
 
 <script>
-  const state = { pathId: null, path: null, libraryId: null, cards: new Map(), paths: [], libraries: [] };
+  const state = { pathId: null, path: null, libraryId: null, cards: new Map(), paths: [], libraries: [], coachRunId: null, coachElement: null };
   const $ = (id) => document.getElementById(id);
 
   const SVG_NS = "http://www.w3.org/2000/svg";
@@ -1554,6 +1689,27 @@
     procedure: { label: "流程", icon: "list", tone: "indigo" },
     concept: { label: "概念", icon: "lightbulb", tone: "violet" },
     design: { label: "设计", icon: "layers", tone: "teal" }
+  };
+  const COACH_STEP_ICONS = {
+    EXPLAIN: "lightbulb",
+    QUESTION: "help",
+    OBSERVATION: "check-circle",
+    FINISH: "award",
+    ERROR: "alert"
+  };
+  const COACH_STATUS_LABEL = {
+    RUNNING: "思考中",
+    WAITING_ANSWER: "等待作答",
+    COMPLETED: "已完成",
+    STOPPED: "已停止",
+    FAILED: "出错"
+  };
+  const COACH_STATUS_CLASS = {
+    RUNNING: "running",
+    WAITING_ANSWER: "waiting",
+    COMPLETED: "completed",
+    STOPPED: "stopped",
+    FAILED: "failed"
   };
 
   function iconEl(name) {
@@ -2019,6 +2175,14 @@
         row.appendChild(info);
 
         const review = status === "mastered" || due;
+        const coach = el("button", "coach-btn");
+        coach.type = "button";
+        coach.title = "AI 教练";
+        coach.setAttribute("aria-label", "AI 教练");
+        coach.appendChild(iconEl("bot"));
+        coach.appendChild(el("span", "coach-btn-label", "教练"));
+        coach.addEventListener("click", () => startCoach(point));
+        row.appendChild(coach);
         const learn = el("button", `learn-btn${review ? " review" : ""}`);
         learn.type = "button";
         learn.appendChild(iconEl(review ? "rotate" : "play"));
@@ -2169,6 +2333,229 @@
     return card;
   }
 
+  async function startCoach(point) {
+    if (!state.pathId) return;
+    closeCoachCard();
+    showSpinner("AI 教练正在规划…");
+    try {
+      const run = await api("/api/coach/runs", {
+        method: "POST",
+        body: JSON.stringify({ pathId: state.pathId, knowledgePointId: point.id })
+      });
+      renderCoach(run);
+    } catch (error) {
+      toast(`启动教练失败：${error.message}`);
+    } finally {
+      hideSpinner();
+    }
+  }
+
+  async function advanceCoach(runId) {
+    showSpinner("AI 教练正在思考…");
+    try {
+      const run = await api(`/api/coach/runs/${runId}/advance`, { method: "POST" });
+      renderCoach(run);
+      refreshPath().catch(() => {});
+    } catch (error) {
+      toast(`教练推进失败：${error.message}`);
+    } finally {
+      hideSpinner();
+    }
+  }
+
+  async function stopCoach(runId) {
+    try {
+      const run = await api(`/api/coach/runs/${runId}/stop`, { method: "POST" });
+      renderCoach(run);
+    } catch (error) {
+      toast(`停止教练失败：${error.message}`);
+    }
+  }
+
+  function closeCoachCard() {
+    if (state.coachElement) {
+      state.coachElement.remove();
+      state.coachElement = null;
+    }
+    state.coachRunId = null;
+    if (state.cards.size === 0) {
+      $("path-body").classList.remove("chat-open");
+    }
+    restack();
+  }
+
+  function renderCoach(run) {
+    closeCoachCard();
+    const element = el("article", "chat-card coach-card");
+
+    const head = el("header", "chat-head");
+    const avatar = el("div", "chat-avatar");
+    avatar.appendChild(iconEl("bot"));
+    head.appendChild(avatar);
+
+    const titleWrap = el("div", "chat-title-wrap");
+    const eyebrow = el("div", "chat-eyebrow");
+    eyebrow.appendChild(document.createTextNode("AI 学习教练 · "));
+    const status = run.status || "RUNNING";
+    eyebrow.appendChild(el("span", `coach-status ${COACH_STATUS_CLASS[status] || "running"}`,
+      COACH_STATUS_LABEL[status] || status));
+    titleWrap.appendChild(eyebrow);
+    titleWrap.appendChild(el("h2", "chat-title", run.knowledgePointTitle || "学习教练"));
+    head.appendChild(titleWrap);
+
+    const close = iconButton("icon-btn chat-close", "x", "关闭");
+    close.addEventListener("click", closeCoachCard);
+    head.appendChild(close);
+    element.appendChild(head);
+
+    const progress = el("div", "coach-progress");
+    const goal = el("div", "coach-goal");
+    goal.appendChild(el("span", "",
+      `目标：掌握度 ≥ ${Math.round((run.masteryTarget || 0.8) * 100)}%`));
+    goal.appendChild(el("span", "", `${Math.round((run.masteryCurrent || 0) * 100)}%`));
+    progress.appendChild(goal);
+    const bar = el("div", "coach-bar");
+    const fill = el("div", "coach-bar-fill");
+    fill.style.width = `${Math.min(100, Math.round((run.masteryCurrent || 0) * 100))}%`;
+    bar.appendChild(fill);
+    progress.appendChild(bar);
+    const meta = el("div", "coach-meta");
+    meta.appendChild(el("span", "", `步数 ${run.stepCount || 0}/${run.maxSteps || 12}`));
+    meta.appendChild(el("span", "",
+      (run.consecutiveFailures || 0) > 0
+        ? `连续未答对 ${run.consecutiveFailures} 次`
+        : (run.stopReason || "")));
+    progress.appendChild(meta);
+    element.appendChild(progress);
+
+    const timeline = el("div", "coach-timeline");
+    if (!run.steps || run.steps.length === 0) {
+      timeline.appendChild(el("div", "coach-empty", "教练正在准备第一步…"));
+    } else {
+      for (const step of run.steps) {
+        timeline.appendChild(renderCoachStep(step));
+      }
+    }
+    if (run.pendingQuestion) {
+      timeline.appendChild(renderCoachQuestion(run, run.pendingQuestion));
+    }
+    element.appendChild(timeline);
+
+    const actions = el("div", "coach-actions");
+    if (status === "WAITING_ANSWER" || status === "RUNNING") {
+      const stop = el("button", "secondary", "停止教练");
+      stop.type = "button";
+      stop.addEventListener("click", () => stopCoach(run.id));
+      actions.appendChild(stop);
+    }
+    if (status === "RUNNING") {
+      const next = el("button", "primary", "继续");
+      next.type = "button";
+      next.addEventListener("click", () => advanceCoach(run.id));
+      actions.appendChild(next);
+    }
+    if (status === "COMPLETED" || status === "STOPPED" || status === "FAILED") {
+      const done = el("button", "primary", "完成");
+      done.type = "button";
+      done.addEventListener("click", closeCoachCard);
+      actions.appendChild(done);
+    }
+    if (actions.children.length > 0) {
+      element.appendChild(actions);
+    }
+
+    state.coachElement = element;
+    state.coachRunId = run.id;
+    $("chat-stack").appendChild(element);
+    $("path-body").classList.add("chat-open");
+    restack();
+    timeline.scrollTop = timeline.scrollHeight;
+  }
+
+  function renderCoachStep(step) {
+    const type = (step.type || "").toLowerCase();
+    const box = el("div", `coach-step ${type} ${step.tone || ""}`);
+    const iconWrap = el("div", "coach-step-icon");
+    let icon = COACH_STEP_ICONS[step.type] || "sparkles";
+    if (step.type === "OBSERVATION" && step.tone === "incorrect") {
+      icon = "alert";
+    }
+    iconWrap.appendChild(iconEl(icon));
+    box.appendChild(iconWrap);
+    const body = el("div", "coach-step-body");
+    body.appendChild(el("div", "coach-step-title", step.title || step.type || ""));
+    const content = el("div", "coach-step-content", step.content || "");
+    body.appendChild(content);
+    box.appendChild(body);
+    renderMath(content);
+    return box;
+  }
+
+  function renderCoachQuestion(run, question) {
+    const box = el("div", "question-card coach-question");
+    const heading = el("h3");
+    heading.appendChild(iconEl("sparkles"));
+    heading.appendChild(document.createTextNode("小测验"));
+    box.appendChild(heading);
+    box.appendChild(el("div", "prompt", question.prompt));
+
+    let getAnswer;
+    if (question.type === "choice" && question.options.length > 0) {
+      const name = `coach-q-${question.id}`;
+      for (const option of question.options) {
+        const row = el("label", "option");
+        const radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = name;
+        radio.value = option.label;
+        row.appendChild(radio);
+        row.appendChild(el("span", "", `${option.label}. ${option.body}`));
+        box.appendChild(row);
+      }
+      getAnswer = () => {
+        const checked = box.querySelector(`input[name="${name}"]:checked`);
+        return checked ? checked.value : "";
+      };
+    } else {
+      const input = el("input", "answer-input");
+      input.placeholder = "输入你的答案";
+      box.appendChild(input);
+      getAnswer = () => input.value.trim();
+    }
+
+    const submit = el("button", "primary");
+    submit.type = "button";
+    submit.appendChild(iconEl("check-circle"));
+    submit.appendChild(document.createTextNode("提交答案"));
+    const resultBox = el("div", "question-result");
+    submit.addEventListener("click", async () => {
+      const answer = getAnswer();
+      if (!answer) return;
+      submit.disabled = true;
+      try {
+        const result = await api(
+          `/api/sessions/${run.sessionId}/questions/${question.id}/attempts`, {
+            method: "POST",
+            body: JSON.stringify({ answer })
+          });
+        resultBox.className = `question-result ${result.result}`;
+        resultBox.textContent =
+          `判分：${result.result}（掌握度 ${Math.round(result.masteryAfter * 100)}%）`
+          + (result.explanation ? `\n${result.explanation}` : "");
+        renderMath(resultBox);
+        await advanceCoach(run.id);
+      } catch (error) {
+        resultBox.className = "question-result ungraded";
+        resultBox.textContent = `提交失败：${error.message}`;
+        submit.disabled = false;
+      }
+    });
+    box.appendChild(submit);
+    box.appendChild(resultBox);
+    renderMath(box);
+    return box;
+  }
+
   function closeCard(card) {
     state.cards.delete(card.point.id);
     card.element.remove();
@@ -2183,6 +2570,11 @@
       card.element.remove();
     }
     state.cards.clear();
+    if (state.coachElement) {
+      state.coachElement.remove();
+      state.coachElement = null;
+    }
+    state.coachRunId = null;
     $("path-body").classList.remove("chat-open");
   }
 

@@ -29,7 +29,7 @@ import com.masterypath.learning.repository.*;
 public class LearningService {
 
     private static final Set<String> TYPES = Set.of("memory", "procedure", "concept", "design");
-    private static final Set<String> MODES = Set.of("outline", "study", "review");
+    private static final Set<String> MODES = Set.of("outline", "study", "review", "coach");
 
     private final LearningPathRepository pathRepository;
     private final LearningModuleRepository moduleRepository;
