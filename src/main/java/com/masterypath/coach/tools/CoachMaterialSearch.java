@@ -1,5 +1,4 @@
 package com.masterypath.coach.tools;
-import com.masterypath.coach.CoachText;
 
 import com.masterypath.coach.domain.CoachRun;
 import com.masterypath.learning.rag.KnowledgeDocumentService;
@@ -28,7 +27,7 @@ public class CoachMaterialSearch {
         try {
             context = documentService.contextForSession(run.getSessionId(), normalizedQuery);
         } catch (RuntimeException e) {
-            return "查询：" + normalizedQuery + "\n资料检索失败：" + e.getMessage();
+            return "查询：" + normalizedQuery + "\n资料检索暂不可用。";
         }
         if (context == null || context.isBlank()) {
             return "查询：" + normalizedQuery + "\n未找到相关资料。";

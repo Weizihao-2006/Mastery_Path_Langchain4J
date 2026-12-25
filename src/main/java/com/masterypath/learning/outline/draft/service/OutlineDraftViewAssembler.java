@@ -34,7 +34,7 @@ public class OutlineDraftViewAssembler {
                         step.getCreatedAt()))
                 .toList();
         return new OutlineDraftView(run.getId(), run.getPathId(), run.getStatus().name(),
-                run.getStepCount(), run.getMaxSteps(), responses, questions, plan,
+                Math.min(run.getStepCount(), run.getMaxSteps()), run.getMaxSteps(), responses, questions, plan,
                 run.getRevisionRequest(), run.getStopReason(), steps);
     }
 

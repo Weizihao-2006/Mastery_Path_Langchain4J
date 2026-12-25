@@ -374,7 +374,6 @@ public class LearningService {
             var schedule = ReviewScheduler.afterAttempt(knowledgePoint.isMastered(), update.mastered(),
                     previous, decision.result(), now);
             knowledgePoint.setMastery(update.mastery());
-            knowledgePoint.setMastered(update.mastered());
             knowledgePoint.setEaseFactor(schedule.easeFactor());
             knowledgePoint.setIntervalDays(schedule.intervalDays());
             knowledgePoint.setRepetitions(schedule.repetitions());

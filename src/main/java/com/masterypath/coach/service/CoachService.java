@@ -1,18 +1,16 @@
 package com.masterypath.coach.service;
 
-import com.masterypath.agent.AgentLoop;
-import com.masterypath.coach.CoachText;
-import com.masterypath.coach.action.CreateQuestionAction;
+import com.masterypath.coach.TextUtil;
 import com.masterypath.coach.domain.CoachRun;
 import com.masterypath.coach.domain.CoachStatus;
 import com.masterypath.coach.domain.CoachStepType;
 import com.masterypath.coach.dto.CoachRunView;
 import com.masterypath.coach.dto.CoachStartRequest;
-import com.masterypath.coach.planning.CoachDecision;
 import com.masterypath.coach.planning.CoachContextBuilder;
-import com.masterypath.coach.planning.CoachPlanner;
+import com.masterypath.coach.planning.CoachTutor;
 import com.masterypath.learning.dto.AttemptResult;
 import com.masterypath.learning.dto.QuestionCard;
+import com.masterypath.learning.dto.QuestionDraft;
 import com.masterypath.learning.dto.SessionView;
 import com.masterypath.learning.entity.KnowledgePoint;
 import com.masterypath.learning.entity.QuestionAttempt;
@@ -20,6 +18,7 @@ import com.masterypath.learning.policy.MasteryPolicy;
 import com.masterypath.learning.repository.QuestionAttemptRepository;
 import com.masterypath.learning.repository.QuestionRepository;
 import com.masterypath.learning.service.LearningService;
+import dev.langchain4j.service.Result;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -44,10 +43,8 @@ public class CoachService {
     private final QuestionAttemptRepository attemptRepository;
     private final QuestionRepository questions;
     private final CoachContextBuilder contextBuilder;
-    private final CoachPlanner planner;
-    private final CreateQuestionAction createQuestion;
+    private final CoachTutor tutor;
     private final TransactionTemplate transactions;
-    private final AgentLoop<CoachRun, CoachDecision> loop;
 
     /**
      * 开启一段会话，包括库层面创建 session 和 run
@@ -64,10 +61,7 @@ public class CoachService {
         CoachRun run = runStore.create(pathId, knowledgePointId, session.id(),
                 "掌握「" + target.point().getTitle() + "」",
                 target.point().getMastery(), MasteryPolicy.PASS_THRESHOLD, MAX_STEPS);
-        if (!request.defer()) {
-            loop.advance(run);
-        }
-        return viewAssembler.assemble(run);
+        return viewAssembler.assemble(request.defer() ? run : teach(run));
     }
 
     public CoachRunView view(String runId) { return viewAssembler.assemble(runStore.require(runId)); }
@@ -107,7 +101,7 @@ public class CoachService {
 
     private CoachRun requireAnswerableRun(String runId, String questionId) {
         CoachRun run = runStore.require(runId);
-        if (!awaitsInput(run) || !Objects.equals(run.getPendingQuestionId(), questionId)) {
+        if (!run.awaitsInput() || !Objects.equals(run.getPendingQuestionId(), questionId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "题目已变更，请刷新教练会话。");
         }
         return run;
@@ -135,19 +129,19 @@ public class CoachService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "当前没有可更换的题目。");
         }
         String message = feedback == null ? "" : feedback.strip();
-        CoachDecision decision;
+        QuestionDraft draft;
         try {
-            decision = planner.replaceQuestion(turn.context(), message);
+            draft = tutor.replaceQuestion(turn.context(), message);
         } catch (RuntimeException e) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "换题失败，当前题目仍可作答。", e);
         }
         if (questions.findById(questionId)
-                .filter(question -> question.getPrompt().equals(decision.question().prompt())).isPresent()) {
+                .filter(question -> question.getPrompt().equals(draft.prompt())).isPresent()) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "教练返回了相同题目，请再试一次。");
         }
         return transactions.execute(transaction -> {
             CoachRun current = requireReplaceableQuestion(turn.runId(), questionId);
-            createQuestion.execute(current, decision);
+            presentQuestion(current, draft);
             if (!message.isBlank()) {
                 learningService.recordConversationTurn(current.getSessionId(), message, REPLACEMENT_REPLY);
             }
@@ -175,7 +169,7 @@ public class CoachService {
         CoachRun run = runStore.require(runId);
         if (run.getStatus().isTerminal()) return viewAssembler.assemble(run);
 
-        if (awaitsInput(run)) {
+        if (run.awaitsInput()) {
             String qId = run.getPendingQuestionId();
             if (qId == null || qId.isBlank()) {
                 run.setStatus(CoachStatus.RUNNING);
@@ -186,21 +180,20 @@ public class CoachService {
                 if (attempt == null) return viewAssembler.assemble(run);
                 KnowledgePoint point = targetResolver.findPoint(run.getKnowledgePointId()).orElse(null);
                 double mastery = point == null ? 0.0 : point.getMastery();
-                String content = "你的答案：" + CoachText.truncate(attempt.getAnswer(), 200)
+                String content = "你的答案：" + TextUtil.truncate(attempt.getAnswer(), 200)
                         + " · 判分：" + attempt.getResult()
-                        + " · 当前掌握度：" + CoachText.pct(mastery) + "%";
-                runStore.recordStep(run, CoachStepType.OBSERVATION, "作答结果", content,
-                        CoachText.toneOf(attempt.getResult()));
+                        + " · 当前掌握度：" + TextUtil.pct(mastery) + "%";
                 run.setConsecutiveFailures("correct".equals(attempt.getResult())
                         ? 0 : run.getConsecutiveFailures() + 1);
                 run.setPendingQuestionId(null);
                 run.setStatus(CoachStatus.RUNNING);
-                runStore.save(run);
+                runStore.recordStep(run, CoachStepType.OBSERVATION, "作答结果", content,
+                        TextUtil.toneOf(attempt.getResult()));
 
                 if (mastery >= run.getMasteryTarget()
                         && (!run.isReview() || "correct".equals(attempt.getResult()))) {
                     String reason = run.isReview() ? "已完成本轮复习。" :
-                            "已达到掌握目标（" + CoachText.pct(mastery) + "%）。";
+                            "已达到掌握目标（" + TextUtil.pct(mastery) + "%）。";
                     runStore.complete(run, reason);
                     return viewAssembler.assemble(run);
                 }
@@ -210,18 +203,79 @@ public class CoachService {
                 }
             }
         }
-        loop.advance(run);
-        return viewAssembler.assemble(run);
+        return viewAssembler.assemble(teach(run));
+    }
+
+    private CoachRun teach(CoachRun run) {
+        KnowledgePoint point = targetResolver.findPoint(run.getKnowledgePointId()).orElse(null);
+        if (point == null) {
+            runStore.fail(run, "知识点已不存在。");
+        } else if (!run.isReview() && point.getMastery() >= run.getMasteryTarget()) {
+            runStore.complete(run, "已达到掌握目标（" + TextUtil.pct(point.getMastery()) + "%）。");
+        } else if (run.getStepCount() >= run.getMaxSteps()) {
+            runStore.complete(run, "已达到最大步数。");
+        } else {
+            // 模型和检索不占用写事务。返回时可能已停止，或另一个请求已生成题目。
+            Result<CoachTutor.Lesson> result;
+            try {
+                result = tutor.teach(run, contextBuilder.build(run, point));
+            } catch (RuntimeException e) {
+                return transactions.execute(tx -> {
+                    CoachRun current = runStore.require(run.getId());
+                    if (stillRunning(current, run)) runStore.fail(current, "教练生成失败，请检查模型及工具调用配置。");
+                    return current;
+                });
+            }
+            return transactions.execute(tx -> {
+                CoachRun current = runStore.require(run.getId());
+                if (stillRunning(current, run)) saveLesson(current, result);
+                return current;
+            });
+        }
+        return run;
+    }
+
+    private static boolean stillRunning(CoachRun current, CoachRun before) {
+        return current.getStatus() == CoachStatus.RUNNING && current.getStepCount() == before.getStepCount();
+    }
+
+    private void saveLesson(CoachRun run, Result<CoachTutor.Lesson> result) {
+        CoachTutor.Lesson lesson = result.content();
+        if (lesson == null || (lesson.question() == null && (run.isReview() || run.getStepCount() == 0))) {
+            runStore.fail(run, "本轮需要一道有效的练习题。");
+            return;
+        }
+        // 给题卡或结束步骤留一个位置，工具轨迹只记录真实发生的调用。
+        for (var execution : result.toolExecutions()) {
+            if (run.getStepCount() + 1 >= run.getMaxSteps()) break;
+            switch (execution.request().name()) {
+                case "searchMaterial" -> runStore.recordStep(run, CoachStepType.MATERIAL,
+                        "检索资料", execution.result(), "neutral");
+                case "reviewMistakes" -> runStore.recordStep(run, CoachStepType.MISTAKE,
+                        "错题回顾", execution.result(), "warn");
+            }
+        }
+        if (run.getStepCount() + 1 < run.getMaxSteps() && lesson.explanation() != null && !lesson.explanation().isBlank()) {
+            runStore.recordStep(run, CoachStepType.EXPLAIN, "讲解", lesson.explanation(), "neutral");
+        }
+        if (run.getStepCount() + 1 < run.getMaxSteps() && lesson.hint() != null && !lesson.hint().isBlank()) {
+            runStore.recordStep(run, CoachStepType.HINT, "提示", lesson.hint(), "warn");
+        }
+        if (lesson.question() != null) presentQuestion(run, lesson.question());
+        else runStore.complete(run, lesson.summary());
+    }
+
+    private void presentQuestion(CoachRun run, QuestionDraft draft) {
+        var question = learningService.createQuestion(run.getSessionId(), draft);
+        run.setPendingQuestionId(question.getId());
+        run.setStatus(CoachStatus.WAITING_ANSWER);
+        runStore.recordStep(run, CoachStepType.QUESTION, "出题", question.getPrompt(), "neutral");
     }
 
     public CoachRunView stop(String runId) {
         CoachRun run = runStore.require(runId);
         if (!run.getStatus().isTerminal()) runStore.stop(run, "用户停止。");
         return viewAssembler.assemble(run);
-    }
-
-    private static boolean awaitsInput(CoachRun run) {
-        return run.getStatus() == CoachStatus.WAITING_ANSWER || run.getStatus() == CoachStatus.WAITING_REVIEW;
     }
 
     private boolean canReplace(CoachRun run) {

@@ -119,7 +119,9 @@ class LearningApiTest {
         assertThat(rest.getForObject(reviews, LearningTargetView[].class)).isEmpty();
         assertThat(rest.getForObject("/api/paths/" + path.id(), PathView.class)
                 .modules().getFirst().knowledgePoints().getFirst().reviewDueAt()).isNull();
-        jdbc.update("update knowledge_point set mastery = 0.8, mastered = 1 where id = ?", point.id());
+        jdbc.update("update knowledge_point set mastery = 0.79 where id = ?", point.id());
+        assertThat(findSummary(path.id()).masteredCount()).isZero();
+        jdbc.update("update knowledge_point set mastery = 0.8 where id = ?", point.id());
         assertThat(findSummary(path.id()).dueReviewCount()).isEqualTo(1);
         assertThat(findSummary(path.id()).masteredCount()).isEqualTo(1);
         assertThat(rest.getForObject(reviews, LearningTargetView[].class))

@@ -22,6 +22,8 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class OutlineDraftApiTest {
@@ -78,6 +80,7 @@ class OutlineDraftApiTest {
                 "/api/outline-drafts/" + started.id() + "/revise",
                 Map.of("message", "加一个对称轴"), OutlineDraftView.class);
         assertThat(revised.status()).isEqualTo("WAITING_REVIEW");
+        assertThat(revised.stepCount()).isEqualTo(5);
         assertThat(revised.plan().modules().get(0).knowledgePoints()).hasSize(2);
         assertThat(revised.steps()).extracting(OutlineDraftStepView::type)
                 .contains("REVISION_REQUEST", "REVISE");
@@ -90,5 +93,6 @@ class OutlineDraftApiTest {
         PathView loaded = rest.getForObject("/api/paths/" + path.id(), PathView.class);
         assertThat(loaded.modules()).hasSize(1);
         assertThat(loaded.modules().get(0).knowledgePoints()).hasSize(2);
+        verify(planner, times(3)).decide(anyString());
     }
 }

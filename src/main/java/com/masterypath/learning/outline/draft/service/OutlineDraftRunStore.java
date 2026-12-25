@@ -10,6 +10,7 @@ import com.masterypath.learning.outline.draft.repository.OutlineDraftStepReposit
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
@@ -18,6 +19,7 @@ import java.util.Optional;
 
 /** 大纲草稿 run / step 的持久化与终态流转。 */
 @Component
+@Transactional
 @RequiredArgsConstructor
 public class OutlineDraftRunStore {
 
@@ -72,8 +74,6 @@ public class OutlineDraftRunStore {
         run.setPendingQuestionsJson(null);
         run.setRevisionRequest(null);
         recordStep(run, OutlineDraftStepType.CONFIRM, "完成", reason);
-        run.setStepCount(Math.min(run.getStepCount(), run.getMaxSteps()));
-        save(run);
     }
 
     public void stop(OutlineDraftRun run, String reason) {
@@ -82,8 +82,6 @@ public class OutlineDraftRunStore {
         run.setPendingQuestionsJson(null);
         run.setRevisionRequest(null);
         recordStep(run, OutlineDraftStepType.STOPPED, "已停止", reason);
-        run.setStepCount(Math.min(run.getStepCount(), run.getMaxSteps()));
-        save(run);
     }
 
     public void fail(OutlineDraftRun run, String message) {
@@ -92,7 +90,5 @@ public class OutlineDraftRunStore {
         run.setPendingQuestionsJson(null);
         run.setRevisionRequest(null);
         recordStep(run, OutlineDraftStepType.ERROR, "出错", message);
-        run.setStepCount(Math.min(run.getStepCount(), run.getMaxSteps()));
-        save(run);
     }
 }

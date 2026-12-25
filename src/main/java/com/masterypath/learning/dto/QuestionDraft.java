@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
-/** 待保存的题目。教练决策和旧版导师工具共用同一份校验规则。 */
+/** 待保存的题目。自动出题、换题与导师工具共用同一份校验规则。 */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record QuestionDraft(String type, String prompt, List<OptionView> options,
                             String expectedAnswer, String explanation) {

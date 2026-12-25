@@ -54,7 +54,7 @@ public class CoachViewAssembler {
                 point == null ? "" : point.getTitle(), run.getSessionId(),
                 run.getStatus().name(), run.getGoal(), run.getMasteryStart(),
                 run.getMasteryTarget(), point == null ? 0.0 : point.getMastery(),
-                run.getStepCount(), run.getMaxSteps(), run.getConsecutiveFailures(),
+                Math.min(run.getStepCount(), run.getMaxSteps()), run.getMaxSteps(), run.getConsecutiveFailures(),
                 run.getStopReason(), pending, attempt, steps);
     }
 }

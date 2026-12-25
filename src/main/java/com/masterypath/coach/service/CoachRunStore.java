@@ -1,6 +1,6 @@
 package com.masterypath.coach.service;
 
-import com.masterypath.coach.CoachText;
+import com.masterypath.coach.TextUtil;
 import com.masterypath.coach.domain.CoachStatus;
 import com.masterypath.coach.domain.CoachStepType;
 
@@ -12,6 +12,7 @@ import com.masterypath.coach.repository.CoachStepRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
@@ -23,6 +24,7 @@ import java.util.Optional;
  * <p>只负责“怎么写库”，不负责决策。编排逻辑在 {@link CoachService}。
  */
 @Component
+@Transactional
 @RequiredArgsConstructor
 public class CoachRunStore {
 
@@ -67,15 +69,11 @@ public class CoachRunStore {
 
     /** 普通状态变更；同时刷新 updated_at。 */
     public void save(CoachRun run) {
-        run.setUpdatedAt(CoachText.now());
+        run.setUpdatedAt(TextUtil.now());
         runRepository.save(run);
     }
 
-    /**
-     * 追加一条步骤，并让 run 的 step_count 加一。
-     *
-     * <p>step_index 使用写入前的 step_count，所以从 0 开始严格递增。
-     */
+    /** 步骤和状态一次提交。序号由唯一索引兜底，防止并发追加覆盖。 */
     public void recordStep(CoachRun run, CoachStepType type, String title,
                            String content, String tone) {
         CoachStep step = CoachStep.of(run.getId(), run.getStepCount(), type, title,
@@ -91,8 +89,6 @@ public class CoachRunStore {
         run.setStopReason(reason);
         run.setPendingQuestionId(null);
         recordStep(run, CoachStepType.FINISH, "完成", reason, "done");
-        capStepCount(run);
-        save(run);
     }
 
     /** 非正常停止：写 FINISH 步骤，run 进入 STOPPED。 */
@@ -101,8 +97,6 @@ public class CoachRunStore {
         run.setStopReason(reason);
         run.setPendingQuestionId(null);
         recordStep(run, CoachStepType.FINISH, "已停止", reason, "warn");
-        capStepCount(run);
-        save(run);
     }
 
     /** 执行失败：写 ERROR 步骤，run 进入 FAILED。 */
@@ -111,12 +105,5 @@ public class CoachRunStore {
         run.setStopReason(message);
         run.setPendingQuestionId(null);
         recordStep(run, CoachStepType.ERROR, "出错", message, "error");
-        capStepCount(run);
-        save(run);
-    }
-
-    /** 终态步骤本身不把 step_count 顶到 max_steps 之外。 */
-    private static void capStepCount(CoachRun run) {
-        run.setStepCount(Math.min(run.getStepCount(), run.getMaxSteps()));
     }
 }

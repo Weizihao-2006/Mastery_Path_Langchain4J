@@ -84,6 +84,8 @@ Windows PowerShell
 
 ## 模型设置
 
+教练练习需要支持 OpenAI 兼容工具调用（Tool Calling）的对话模型。测试连接后，可启动一次练习，确认模型能按要求返回结构化题目。
+
 1. 打开侧栏的 **模型设置**。填写服务商名称、OpenAI 兼容的 Base URL，以及服务商要求的 API Key。
 2. 点击 **获取模型列表** 查看可用模型，再保存服务商。也可以直接保存，然后手动输入模型 ID。
 3. 选择 **对话模型**，点击 **测试并应用**。如果要上传资料并建立索引，也需要为 **Embedding 模型**执行同样的操作。
@@ -94,7 +96,18 @@ Windows PowerShell
 
 图片答疑需要支持图片输入的对话模型。附件随本轮问题送给模型，可在聊天记录中打开或下载。每条消息最多 3 个附件，合计不超过 10 MB，单张图片不超过 5 MB。文字附件合计最多 12,000 字符，扫描版 PDF 需要先做 OCR。
 
+## 教练如何推进一轮练习
+
+1. [CoachService](src/main/java/com/masterypath/coach/service/CoachService.java) 检查待答题目、判分、掌握目标和连续答错次数。已有未答题时，继续练习会返回原题。
+2. [CoachTutor](src/main/java/com/masterypath/coach/planning/CoachTutor.java) 为本次请求绑定当前学习会话。LangChain4j 的 `AiServices` 负责模型和工具间的往返，最多 4 轮。模型只有查教材和看错题两项只读工具。
+3. 模型返回结构化的 `Lesson`，可带讲解、提示，以及一道题或一段结束总结。[QuestionDraft](src/main/java/com/masterypath/learning/dto/QuestionDraft.java) 校验题型、选项和答案。Java 重新读取练习状态，确认结果仍适用后，在同一事务中保存轨迹和题目。工具调用次数和页面显示的教学步骤数分别计算。
+4. 出题后状态为 `WAITING_ANSWER`。学生提交答案后进入 `WAITING_REVIEW`，点击继续才会推进。聊天换题走单独的流程，只有当前未答题可换。判分、掌握度和复习排期不对模型开放写入工具。
+
+大纲每次请求只做一次决策，返回澄清问题或草稿。确认后才写入正式学习路径。
+
 ## 部署与数据
+
+升级到 V13 时，Flyway 会自动迁移 SQLite。首次升级前建议停止旧实例并备份数据库，升级后的库不能直接给旧版程序使用。迁移保留练习、题目和作答记录，按原序号和插入顺序整理步骤。步数从步骤表计算，是否掌握由 `MasteryPolicy` 根据分数判断，前端仍可读取 `stepCount` 和 `mastered`。
 
 | 配置 | 从哪里设置 |
 | --- | --- |

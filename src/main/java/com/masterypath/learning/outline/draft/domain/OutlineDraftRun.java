@@ -10,6 +10,7 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.Formula;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -31,7 +32,8 @@ public class OutlineDraftRun {
     @Column(nullable = false)
     private OutlineDraftStatus status;
 
-    @Column(nullable = false)
+    // 加载时从步骤表读取；本次事务追加步骤后同步内存中的下一序号。
+    @Formula("(select count(*) from outline_draft_step s where s.run_id = {alias}.id)")
     private int stepCount;
 
     @Column(nullable = false)
@@ -58,7 +60,6 @@ public class OutlineDraftRun {
         run.id = UUID.randomUUID().toString();
         run.pathId = pathId;
         run.status = OutlineDraftStatus.RUNNING;
-        run.stepCount = 0;
         run.maxSteps = maxSteps;
         String now = Instant.now().toString();
         run.createdAt = now;

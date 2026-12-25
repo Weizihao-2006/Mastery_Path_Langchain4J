@@ -1,5 +1,6 @@
 package com.masterypath.learning.entity;
 
+import com.masterypath.learning.policy.MasteryPolicy;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -33,9 +34,6 @@ public class KnowledgePoint {
     @Column(nullable = false)
     private double mastery;
 
-    @Column(nullable = false)
-    private boolean mastered;
-
     private String reviewDueAt;
 
     @Column(nullable = false)
@@ -53,9 +51,13 @@ public class KnowledgePoint {
     @Column(nullable = false)
     private String updatedAt;
 
+    public boolean isMastered() {
+        return MasteryPolicy.isMastered(mastery);
+    }
+
     /** 历史数据中未掌握的知识点也可能带有排期。 */
     public String getReviewDueAt() {
-        return mastered ? reviewDueAt : null;
+        return isMastered() ? reviewDueAt : null;
     }
 
     public static KnowledgePoint create(String moduleId, String title, String type) {

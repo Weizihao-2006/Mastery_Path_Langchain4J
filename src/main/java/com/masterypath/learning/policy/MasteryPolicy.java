@@ -19,6 +19,10 @@ public final class MasteryPolicy {
     private MasteryPolicy() {
     }
 
+    public static boolean isMastered(double mastery) {
+        return mastery >= PASS_THRESHOLD;
+    }
+
     public static Update apply(double currentMastery, String result) {
         double next = switch (result) {
             case "correct" -> Math.min(1.0, currentMastery + CORRECT_GAIN);
@@ -28,6 +32,6 @@ public final class MasteryPolicy {
         };
         // 消除多次加减后 0.7999999999999999 这样的阈值误差。
         next = Math.round(next * 1_000_000) / 1_000_000.0;
-        return new Update(next, next >= PASS_THRESHOLD);
+        return new Update(next, isMastered(next));
     }
 }

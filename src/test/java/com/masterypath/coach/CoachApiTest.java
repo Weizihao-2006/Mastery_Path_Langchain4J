@@ -1,8 +1,7 @@
 package com.masterypath.coach;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.masterypath.coach.planning.CoachDecision;
-import com.masterypath.coach.planning.CoachPlanner;
+import com.masterypath.coach.planning.CoachTutor.Lesson;
 
 import com.masterypath.coach.dto.CoachRunView;
 import com.masterypath.coach.dto.CoachStepView;
@@ -21,7 +20,10 @@ import dev.langchain4j.store.memory.chat.ChatMemoryStore;
 import dev.langchain4j.store.memory.chat.InMemoryChatMemoryStore;
 
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -36,7 +38,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.util.LinkedMultiValueMap;
 
 import javax.imageio.ImageIO;
@@ -47,12 +48,10 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.when;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(CoachApiTest.MemoryConfig.class)
@@ -95,8 +94,40 @@ class CoachApiTest {
     @Autowired
     KnowledgePointRepository points;
 
-    @MockitoBean
-    CoachPlanner planner;
+    // 只模拟服务商，实际执行 LangChain4j 的工具循环、结构化输出和数据库写入。
+    private static final ConcurrentLinkedQueue<Object> REPLIES = new ConcurrentLinkedQueue<>();
+    private static final AtomicReference<String> LAST_LESSON = new AtomicReference<>();
+
+    @BeforeEach
+    void resetReplies() {
+        REPLIES.clear();
+        LAST_LESSON.set(null);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"text", "no-question", "duplicate-label", "early-finish", "question-and-summary"})
+    void invalidLessonNeverCreatesAnAttemptOrPublishesAPartialLesson(String problem) {
+        PathView path = rest.postForObject("/api/paths", Map.of("topic", problem), PathView.class);
+        ModuleView module = rest.postForObject("/api/paths/" + path.id() + "/modules",
+                Map.of("title", "测试"), ModuleView.class);
+        KnowledgePointView point = rest.postForObject("/api/modules/" + module.id() + "/knowledge-points",
+                Map.of("title", "测试知识点", "type", "concept"), KnowledgePointView.class);
+        REPLIES.add(switch (problem) {
+            case "text" -> "无效的模型输出";
+            case "no-question" -> Map.of("hint", "缺少题目");
+            case "duplicate-label" -> Map.of("question", Map.of("prompt", "?", "type", "choice",
+                    "expectedAnswer", "A", "options", List.of(new OptionView("A", "1"), new OptionView(" a ", "2"))));
+            case "early-finish" -> Map.of("summary", "未经作答直接结束");
+            default -> Map.of("question", choiceQuestion(), "summary", "同时出题与结束");
+        });
+        CoachRunView run = rest.postForObject("/api/coach/runs",
+                Map.of("pathId", path.id(), "knowledgePointId", point.id()), CoachRunView.class);
+        assertThat(run.status()).isEqualTo("FAILED");
+        assertThat(run.steps()).extracting(CoachStepView::type).containsExactly("ERROR");
+        assertThat(run.pendingQuestion()).isNull();
+        assertThat(rest.getForObject("/api/sessions/" + run.sessionId() + "/questions",
+                QuestionHistoryView[].class)).isEmpty();
+    }
 
     @Test
     void coachPausesForAnswerThenFinishes() {
@@ -108,10 +139,8 @@ class CoachApiTest {
                 "/api/modules/" + module.id() + "/knowledge-points",
                 Map.of("title", "教练知识点", "type", "concept"), KnowledgePointView.class);
 
-        when(planner.decide(anyString())).thenReturn(
-                new CoachDecision("EXPLAIN", "先讲解", "先理解概念。", null, null, null, null),
-                choiceQuestion(),
-                new CoachDecision("FINISH", "结束", null, null, null, null, "本次教练完成。"));
+        REPLIES.add(new Lesson("先理解概念。", null, choiceQuestion(), null));
+        REPLIES.add(new Lesson(null, null, null, "本次教练完成。"));
 
         CoachRunView started = rest.postForObject("/api/coach/runs",
                 Map.of("pathId", path.id(), "knowledgePointId", point.id()),
@@ -147,11 +176,9 @@ class CoachApiTest {
                 "/api/modules/" + module.id() + "/knowledge-points",
                 Map.of("title", "工具知识点", "type", "concept"), KnowledgePointView.class);
 
-        when(planner.decide(anyString())).thenReturn(
-                new CoachDecision("SEARCH", "查资料", null, "斜率", null, null, null),
-                new CoachDecision("REVIEW_MISTAKES", "看错题", null, null, null, null, null),
-                new CoachDecision("HINT", "给提示", null, null, "先看成立条件", null, null),
-                choiceQuestion());
+        REPLIES.add(List.of(call("lookup", "searchMaterial", "{\"query\":\"斜率\"}"),
+                call("review", "reviewMistakes", "{}")));
+        REPLIES.add(new Lesson(null, "先看成立条件", choiceQuestion(), null));
 
         CoachRunView started = rest.postForObject("/api/coach/runs",
                 Map.of("pathId", path.id(), "knowledgePointId", point.id()),
@@ -159,7 +186,13 @@ class CoachApiTest {
 
         assertThat(started.status()).isEqualTo("WAITING_ANSWER");
         assertThat(started.steps()).extracting(CoachStepView::type)
-                .contains("MATERIAL", "MISTAKE", "HINT", "QUESTION");
+                .containsExactly("MATERIAL", "MISTAKE", "HINT", "QUESTION");
+        CoachRunView resumed = rest.postForObject("/api/coach/runs/" + started.id() + "/advance",
+                Map.of(), CoachRunView.class);
+        assertThat(resumed).isEqualTo(started);
+        assertThat(resumed.stepCount()).isEqualTo(4);
+        assertThat(LAST_LESSON.get()).contains("searchMaterial", "reviewMistakes",
+                "最近没有答错的题目", "斜率", "tool_call_id").doesNotContain("submitAnswer", "createQuestion");
     }
 
     @Test
@@ -172,11 +205,7 @@ class CoachApiTest {
                 Map.of("title", "进位"), ModuleView.class);
         KnowledgePointView point = rest.postForObject("/api/modules/" + module.id() + "/knowledge-points",
                 Map.of("title", "进位加法", "type", "procedure"), KnowledgePointView.class);
-        when(planner.decide(anyString())).thenReturn(
-                shortQuestion("原题：十进制的进位是怎么回事？", "FIRST-ANSWER"),
-                new CoachDecision("FINISH", "结束", null, null, null, null, "本轮结束。"));
-        when(planner.replaceQuestion(anyString(), eq("请给一题具体的例子")))
-                .thenReturn(shortQuestion("新题：十九加几等于二十？", "SECOND-ANSWER"));
+        REPLIES.add(new Lesson(null, null, shortQuestion("原题：十进制的进位是怎么回事？", "FIRST-ANSWER"), null));
 
         CoachRunView started = rest.postForObject("/api/coach/runs",
                 Map.of("pathId", path.id(), "knowledgePointId", point.id(), "defer", true),
@@ -199,12 +228,12 @@ class CoachApiTest {
         assertThat(afterChat.stepCount()).isEqualTo(waiting.stepCount());
 
         String chatUrl = "/api/chat/sessions/" + started.sessionId() + "/turns";
-        when(planner.replaceQuestion(anyString(), eq(REQUEST_REPLACEMENT)))
-                .thenReturn(shortQuestion("九加一等于几？", "TEN-ANSWER"));
+        REPLIES.add(shortQuestion("九加一等于几？", "TEN-ANSWER"));
         String response = rest.postForObject(chatUrl,
                 Map.of("message", REQUEST_REPLACEMENT, "questionId", originalId), String.class);
         assertThat(response).contains("event:coachRun", "九加一等于几？", "event:done", "原题已作废")
                 .doesNotContain("TEN-ANSWER");
+        assertThat(LAST_LESSON.get()).contains(REQUEST_REPLACEMENT);
         CoachRunView fromChat = rest.getForObject(runUrl, CoachRunView.class);
         assertThat(fromChat.stepCount()).isEqualTo(waiting.stepCount() + 1);
         assertThat(fromChat.pendingQuestion().id()).isNotEqualTo(originalId);
@@ -216,12 +245,12 @@ class CoachApiTest {
         rest.postForObject(chatUrl, Map.of("message", REQUEST_REPLACEMENT, "questionId", originalId), String.class);
         assertThat(LAST_CHAT.get()).doesNotContain("\"tools\"");
 
-        when(planner.replaceQuestion(anyString(), eq(REQUEST_REPLACEMENT)))
-                .thenThrow(new IllegalArgumentException("生成失败"));
+        REPLIES.add("not json");
         String failed = rest.postForObject(chatUrl, Map.of("message", REQUEST_REPLACEMENT), String.class);
         assertThat(failed).contains("换题失败", "event:done").doesNotContain("event:coachRun");
         assertThat(rest.getForObject(runUrl, CoachRunView.class).pendingQuestion()).isEqualTo(fromChat.pendingQuestion());
 
+        REPLIES.add(shortQuestion("新题：十九加几等于二十？", "SECOND-ANSWER"));
         CoachRunView replaced = rest.postForObject(runUrl + "/questions/" + fromChat.pendingQuestion().id() + "/replace",
                 Map.of("feedback", "请给一题具体的例子"), CoachRunView.class);
         assertThat(replaced.pendingQuestion().id()).isNotEqualTo(originalId);
@@ -246,6 +275,7 @@ class CoachApiTest {
         assertThat(latest.status()).isEqualTo("WAITING_REVIEW");
         assertThat(latest.stepCount()).isEqualTo(graded.stepCount());
 
+        REPLIES.add(new Lesson(null, null, null, "本轮结束。"));
         CoachRunView completed = rest.postForObject(runUrl + "/advance", Map.of(), CoachRunView.class);
         assertThat(completed.status()).isEqualTo("COMPLETED");
         ask(started.sessionId(), "结束后还能再讲一次吗？");
@@ -264,10 +294,8 @@ class CoachApiTest {
         var storedPoint = points.findById(point.id()).orElseThrow();
         storedPoint.setMastery(0.7);
         points.save(storedPoint);
-        when(planner.decide(anyString())).thenReturn(
-                new CoachDecision("CREATE_QUESTION", "练习", null, null, null,
-                        new QuestionDraft("open", "如何避免重复消费？", List.of(),
-                                "说明重试和去重", "参考解析"), null));
+        REPLIES.add(new Lesson(null, null, new QuestionDraft("open", "如何避免重复消费？", List.of(),
+                "说明重试和去重", "参考解析"), null));
         CoachRunView started = rest.postForObject("/api/coach/runs",
                 Map.of("pathId", path.id(), "knowledgePointId", point.id()), CoachRunView.class);
         String runUrl = "/api/coach/runs/" + started.id();
@@ -300,7 +328,7 @@ class CoachApiTest {
                 Map.of("title", "List"), ModuleView.class);
         KnowledgePointView point = rest.postForObject("/api/modules/" + module.id() + "/knowledge-points",
                 Map.of("title", "ArrayList", "type", "concept"), KnowledgePointView.class);
-        when(planner.decide(anyString())).thenReturn(shortQuestion("ArrayList 使用什么结构存放元素？", "动态数组"));
+        REPLIES.add(new Lesson(null, null, shortQuestion("ArrayList 使用什么结构存放元素？", "动态数组"), null));
         CoachRunView started = rest.postForObject("/api/coach/runs",
                 Map.of("pathId", path.id(), "knowledgePointId", point.id()), CoachRunView.class);
         CoachRunView graded = rest.postForObject("/api/coach/runs/" + started.id() + "/questions/"
@@ -320,7 +348,7 @@ class CoachApiTest {
                 Map.of("title", "资料"), ModuleView.class);
         KnowledgePointView point = rest.postForObject("/api/modules/" + module.id() + "/knowledge-points",
                 Map.of("title", "图文答疑", "type", "concept"), KnowledgePointView.class);
-        when(planner.decide(anyString())).thenReturn(choiceQuestion());
+        REPLIES.add(new Lesson(null, null, choiceQuestion(), null));
         CoachRunView run = rest.postForObject("/api/coach/runs",
                 Map.of("pathId", path.id(), "knowledgePointId", point.id()), CoachRunView.class);
         String chatUrl = "/api/chat/sessions/" + run.sessionId();
@@ -393,9 +421,8 @@ class CoachApiTest {
                 Map.of("title", "进位加法", "type", "procedure"), KnowledgePointView.class);
         var storedPoint = points.findById(point.id()).orElseThrow();
         storedPoint.setMastery(1.0);
-        storedPoint.setMastered(true);
         points.save(storedPoint);
-        when(planner.decide(anyString())).thenReturn(shortQuestion("九加几等于十？", "1"));
+        REPLIES.add(new Lesson(null, null, shortQuestion("九加几等于十？", "1"), null));
 
         CoachRunView review = rest.postForObject("/api/coach/runs",
                 Map.of("pathId", path.id(), "knowledgePointId", point.id()), CoachRunView.class);
@@ -418,16 +445,17 @@ class CoachApiTest {
         assertThat(response).contains("event:done", "教练回答");
     }
 
-    private static CoachDecision choiceQuestion() {
-        return new CoachDecision("CREATE_QUESTION", "检验理解", null, null, null,
-                new QuestionDraft("choice", "1 + 1 = ?",
-                        List.of(new OptionView("A", "1"), new OptionView("B", "2")), "B", "B 正确"), null);
+    private static QuestionDraft choiceQuestion() {
+        return new QuestionDraft("choice", "1 + 1 = ?",
+                List.of(new OptionView("A", "1"), new OptionView("B", "2")), "B", "B 正确");
     }
 
-    private static CoachDecision shortQuestion(String prompt, String answer) {
-        return new CoachDecision("CREATE_QUESTION", "练习", null, null, null,
-                new QuestionDraft("short", prompt, List.of(), answer, "这里需要做一次进位。"),
-                null);
+    private static QuestionDraft shortQuestion(String prompt, String answer) {
+        return new QuestionDraft("short", prompt, List.of(), answer, "这里需要做一次进位。");
+    }
+
+    private static Map<String, Object> call(String id, String name, String arguments) {
+        return Map.of("id", id, "type", "function", "function", Map.of("name", name, "arguments", arguments));
     }
 
     private static HttpServer startChatModel() {
@@ -438,6 +466,22 @@ class CoachApiTest {
                 var request = JSON.readTree(raw);
                 var messages = request.path("messages");
                 if (!request.path("stream").asBoolean()) {
+                    if (request.has("tools") || messages.path(0).path("content").asText().contains("换一道题")) {
+                        LAST_LESSON.set(raw);
+                        Object next = REPLIES.poll();
+                        boolean tools = next instanceof List<?>;
+                        var message = tools ? Map.of("role", "assistant", "tool_calls", next)
+                                : Map.of("role", "assistant", "content", JSON.writeValueAsString(next));
+                        byte[] body = JSON.writeValueAsBytes(Map.of("id", "lesson", "model", "test",
+                                "choices", List.of(Map.of("index", 0, "finish_reason", tools ? "tool_calls" : "stop",
+                                        "message", message))));
+                        exchange.getResponseHeaders().set("Content-Type", "application/json");
+                        exchange.sendResponseHeaders(200, body.length);
+                        try (var output = exchange.getResponseBody()) {
+                            output.write(body);
+                        }
+                        return;
+                    }
                     LAST_EVALUATION.set(raw);
                     var input = JSON.readTree(messages.get(1).path("content").asText());
                     String content = switch (input.path("answer").asText()) {

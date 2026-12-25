@@ -1,8 +1,10 @@
 package com.masterypath.learning.outline.draft.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.masterypath.agent.AgentLoop;
+import com.masterypath.learning.outline.draft.planning.OutlineDraftContextBuilder;
+import com.masterypath.learning.outline.draft.planning.OutlineDraftPlanner;
 import com.masterypath.learning.dto.PathView;
 import com.masterypath.learning.entity.LearningPath;
 import com.masterypath.learning.mapping.PathViewAssembler;
@@ -33,7 +35,7 @@ import java.util.stream.Collectors;
 
 /**
  * 大纲草稿会话服务：澄清 → 草稿 → 对话式修改 → 确认落库。
- * 模型决策和动作执行由通用 AgentLoop 驱动。
+ * 每次请求只需一次模型决策，返回澄清问题或可审阅的完整草稿。
  */
 @Service
 @RequiredArgsConstructor
@@ -49,7 +51,40 @@ public class OutlineDraftService {
     private final PathViewAssembler pathViewAssembler;
     private final OutlineDraftViewAssembler viewAssembler;
     private final ObjectMapper objectMapper;
-    private final AgentLoop<OutlineDraftRun, OutlineDraftDecision> loop;
+    private final OutlineDraftPlanner planner;
+    private final OutlineDraftContextBuilder contextBuilder;
+
+    private void advance(OutlineDraftRun run) {
+        if (run.getStepCount() >= run.getMaxSteps()) {
+            runStore.stop(run, "已达到最大步数，大纲尚未确认。");
+            return;
+        }
+        try {
+            OutlineDraftDecision decision = planner.decide(contextBuilder.build(run));
+            if ("ASK_CLARIFY".equals(decision.action())) {
+                run.setPendingQuestionsJson(objectMapper.writeValueAsString(decision.questions()));
+                run.setStatus(OutlineDraftStatus.WAITING_ANSWER);
+                String prompts = decision.questions().stream().map(ClarifyQuestion::prompt)
+                        .collect(Collectors.joining("；"));
+                runStore.recordStep(run, OutlineDraftStepType.CLARIFY, "澄清需求", prompts);
+                return;
+            }
+
+            // 生成与修改共用相同的草稿格式、校验和审阅流程。
+            OutlinePlan plan = decision.plan();
+            boolean revised = "REVISE_DRAFT".equals(decision.action());
+            int points = plan.modules().stream().mapToInt(m -> m.knowledgePoints().size()).sum();
+            String summary = "共 " + plan.modules().size() + " 个模块、" + points + " 个知识点。";
+            run.setPlanJson(objectMapper.writeValueAsString(plan));
+            run.setPendingQuestionsJson(null);
+            run.setRevisionRequest(null);
+            run.setStatus(OutlineDraftStatus.WAITING_REVIEW);
+            runStore.recordStep(run, revised ? OutlineDraftStepType.REVISE : OutlineDraftStepType.DRAFT,
+                    revised ? "修改大纲" : "生成大纲草稿", revised ? "已根据你的要求更新大纲：" + summary : summary);
+        } catch (RuntimeException | JsonProcessingException e) {
+            runStore.fail(run, "大纲生成失败：" + e.getMessage());
+        }
+    }
 
     /** 启动或恢复当前路径的大纲草稿会话。 */
     public OutlineDraftView start(String pathId) {
@@ -63,7 +98,7 @@ public class OutlineDraftService {
             return viewAssembler.assemble(active.get());
         }
         OutlineDraftRun run = runStore.create(pathId, MAX_STEPS);
-        loop.advance(run);
+        advance(run);
         return viewAssembler.assemble(run);
     }
 
@@ -107,8 +142,7 @@ public class OutlineDraftService {
         run.setPendingQuestionsJson(null);
         run.setStatus(OutlineDraftStatus.RUNNING);
         runStore.recordStep(run, OutlineDraftStepType.ANSWER, "补充需求", content);
-        runStore.save(run);
-        loop.advance(run);
+        advance(run);
         return viewAssembler.assemble(run);
     }
 
@@ -127,8 +161,7 @@ public class OutlineDraftService {
         run.setRevisionRequest(message);
         run.setStatus(OutlineDraftStatus.RUNNING);
         runStore.recordStep(run, OutlineDraftStepType.REVISION_REQUEST, "修改要求", message);
-        runStore.save(run);
-        loop.advance(run);
+        advance(run);
         return viewAssembler.assemble(run);
     }
 

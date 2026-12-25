@@ -1,5 +1,5 @@
 package com.masterypath.coach.planning;
-import com.masterypath.coach.CoachText;
+import com.masterypath.coach.TextUtil;
 
 import com.masterypath.coach.domain.CoachRun;
 import com.masterypath.coach.domain.CoachStep;
@@ -54,8 +54,8 @@ public class CoachContextBuilder {
                 .append("（类型：").append(point.getType()).append("）\n");
 
         // 进度与失败次数
-        sb.append("当前掌握度：").append(CoachText.pct(point.getMastery()))
-                .append("%；目标：").append(CoachText.pct(run.getMasteryTarget())).append("%\n");
+        sb.append("当前掌握度：").append(TextUtil.pct(point.getMastery()))
+                .append("%；目标：").append(TextUtil.pct(run.getMasteryTarget())).append("%\n");
         sb.append("本轮模式：").append(run.isReview() ? "复习，需要通过作答验证" : "学习").append("\n");
         sb.append("已用步数：").append(run.getStepCount())
                 .append("/").append(run.getMaxSteps()).append("\n");
@@ -74,8 +74,8 @@ public class CoachContextBuilder {
                 continue;
             }
             anyAttempt = true;
-            sb.append("- 题目：").append(CoachText.truncate(question.getPrompt(), 120))
-                    .append("；答案：").append(CoachText.truncate(attempt.getAnswer(), 80))
+            sb.append("- 题目：").append(TextUtil.truncate(question.getPrompt(), 120))
+                    .append("；答案：").append(TextUtil.truncate(attempt.getAnswer(), 80))
                     .append("；结果：").append(attempt.getResult()).append("\n");
         }
         if (!anyAttempt) {
@@ -93,13 +93,13 @@ public class CoachContextBuilder {
                 default -> 160;
             };
             sb.append("- ").append(step.getType()).append("：")
-                    .append(CoachText.truncate(step.getContent(), limit)).append("\n");
+                    .append(TextUtil.truncate(step.getContent(), limit)).append("\n");
         }
         List<ChatMessage> feedback = messages.findTop4BySessionIdAndRoleOrderByIdDesc(run.getSessionId(), "user");
         if (!feedback.isEmpty()) {
             sb.append("学习者最近的提问与意见：\n");
             for (ChatMessage message : feedback.reversed()) {
-                sb.append("- ").append(CoachText.truncate(message.getContent(), 500)).append("\n");
+                sb.append("- ").append(TextUtil.truncate(message.getContent(), 500)).append("\n");
             }
         }
         return sb.toString();
@@ -110,17 +110,17 @@ public class CoachContextBuilder {
         Question pending = run.getPendingQuestionId() == null ? null
                 : questionRepository.findById(run.getPendingQuestionId()).orElse(null);
         if (pending != null) {
-            context.append("\n当前题目：").append(CoachText.truncate(pending.getPrompt(), 1200))
-                    .append("\n选项：").append(CoachText.truncate(pending.getOptionsJson(), 1200)).append("\n");
+            context.append("\n当前题目：").append(TextUtil.truncate(pending.getPrompt(), 1200))
+                    .append("\n选项：").append(TextUtil.truncate(pending.getOptionsJson(), 1200)).append("\n");
         }
         attemptRepository.findLatestInSession(run.getSessionId()).ifPresent(attempt ->
                 questionRepository.findById(attempt.getQuestionId()).ifPresent(question -> context
-                        .append("\n最近已判分的题目：").append(CoachText.truncate(question.getPrompt(), 1200))
-                        .append("\n选项：").append(CoachText.truncate(question.getOptionsJson(), 1200))
-                        .append("\n学习者的答案：").append(CoachText.truncate(attempt.getAnswer(), 800))
+                        .append("\n最近已判分的题目：").append(TextUtil.truncate(question.getPrompt(), 1200))
+                        .append("\n选项：").append(TextUtil.truncate(question.getOptionsJson(), 1200))
+                        .append("\n学习者的答案：").append(TextUtil.truncate(attempt.getAnswer(), 800))
                         .append("\n判分：").append(attempt.getResult())
-                        .append("\n参考答案：").append(CoachText.truncate(question.getExpectedAnswer(), 800))
-                        .append("\n作答反馈：").append(CoachText.truncate(attempt.explanationFor(question), 1200))
+                        .append("\n参考答案：").append(TextUtil.truncate(question.getExpectedAnswer(), 800))
+                        .append("\n作答反馈：").append(TextUtil.truncate(attempt.explanationFor(question), 1200))
                         .append("\n")));
         return context.toString();
     }

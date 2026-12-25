@@ -1,5 +1,5 @@
 package com.masterypath.coach.tools;
-import com.masterypath.coach.CoachText;
+import com.masterypath.coach.TextUtil;
 
 import com.masterypath.coach.domain.CoachRun;
 import com.masterypath.learning.entity.Question;
@@ -40,12 +40,12 @@ public class CoachMistakeReader {
                 continue;
             }
             found++;
-            sb.append("- 题目：").append(CoachText.truncate(question.getPrompt(), 160))
-                    .append("；你的答案：").append(CoachText.truncate(attempt.getAnswer(), 80))
+            sb.append("- 题目：").append(TextUtil.truncate(question.getPrompt(), 160))
+                    .append("；你的答案：").append(TextUtil.truncate(attempt.getAnswer(), 80))
                     .append("；结果：").append(attempt.getResult());
             if (question.getExplanation() != null && !question.getExplanation().isBlank()) {
                 sb.append("；解析：")
-                        .append(CoachText.truncate(question.getExplanation(), 200));
+                        .append(TextUtil.truncate(question.getExplanation(), 200));
             }
             sb.append("\n");
         }

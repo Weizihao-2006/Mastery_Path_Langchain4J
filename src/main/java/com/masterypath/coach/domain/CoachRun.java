@@ -1,7 +1,5 @@
 package com.masterypath.coach.domain;
 
-import com.masterypath.coach.domain.CoachStatus;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -12,6 +10,7 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.Formula;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -48,7 +47,8 @@ public class CoachRun {
     @Column(nullable = false)
     private double masteryTarget;
 
-    @Column(nullable = false)
+    // 加载时从步骤表读取；本次事务追加步骤后同步内存中的下一序号。
+    @Formula("(select count(*) from coach_step s where s.run_id = {alias}.id)")
     private int stepCount;
 
     @Column(nullable = false)
@@ -83,12 +83,15 @@ public class CoachRun {
         run.goal = goal;
         run.masteryStart = masteryStart;
         run.masteryTarget = masteryTarget;
-        run.stepCount = 0;
         run.maxSteps = maxSteps;
         run.consecutiveFailures = 0;
         String now = Instant.now().toString();
         run.createdAt = now;
         run.updatedAt = now;
         return run;
+    }
+
+    public boolean awaitsInput() {
+        return this.status == CoachStatus.WAITING_ANSWER || this.status == CoachStatus.WAITING_REVIEW;
     }
 }
