@@ -18,6 +18,11 @@ src/main/resources/application-local.yaml
 *.log
 .tmp-ui
 .tmp
+**/node_modules
+**/.venv
+**/__pycache__
+**/*.pages.json
+src/main/resources/static/desk
 
 # docs / docker files are not needed inside the image
 README.md

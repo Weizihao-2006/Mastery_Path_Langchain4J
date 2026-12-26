@@ -57,10 +57,17 @@ public class KnowledgeDocumentService {
 
         KnowledgeDocument document = KnowledgeDocument.create(libraryId, extracted.title(),
                 extracted.filename(), extracted.fileType());
-        Metadata metadata = Metadata.from(Map.of(
-                "libraryId", libraryId,
-                "documentId", document.getId(),
-                "documentTitle", extracted.title()));
+        List<Document> pages = extracted.pages().stream().filter(page -> !page.text().isBlank())
+                .map(page -> {
+                    Metadata metadata = Metadata.from(Map.of(
+                            "libraryId", libraryId,
+                            "documentId", document.getId(),
+                            "documentTitle", extracted.title()));
+                    if ("pdf".equals(extracted.fileType())) {
+                        metadata.put("pageNumber", Integer.toString(page.pageNumber()));
+                    }
+                    return Document.from(page.text(), metadata);
+                }).toList();
         LibraryIndex index = modelSettings.indexForUpload(libraryId);
 
         try {
@@ -69,7 +76,7 @@ public class KnowledgeDocumentService {
                     .embeddingModel(models.embedding(index))
                     .embeddingStore(vectorStore.embeddingStore(index))
                     .build()
-                    .ingest(Document.from(extracted.text(), metadata));
+                    .ingest(pages);
         } catch (RuntimeException e) {
             log.error("document ingestion failed: {}", e.getMessage(), e);
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
@@ -150,6 +157,8 @@ public class KnowledgeDocumentService {
                 if (title != null && !title.isBlank()) {
                     context.append(" 《").append(title).append("》");
                 }
+                String page = segment.metadata().getString("pageNumber");
+                if (page != null) context.append(" 第 ").append(page).append(" 页");
                 context.append("\n").append(segment.text()).append("\n\n");
                 if (citation == RETRIEVAL_TOP_K || context.length() >= MAX_CONTEXT_CHARS) {
                     return context.toString().strip();

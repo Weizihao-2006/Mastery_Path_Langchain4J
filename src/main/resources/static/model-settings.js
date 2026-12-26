@@ -187,7 +187,7 @@
     assignments.replaceChildren(...forms);
   }
 
-  $("model-settings-btn").addEventListener("click", async () => {
+  window.studyPath.openSettings = async () => {
     dialog.showModal();
     $("model-settings-title").focus();
     status(loadStatus, "正在读取模型设置…");
@@ -203,7 +203,7 @@
     } catch (error) {
       status(loadStatus, error.message, true);
     }
-  });
+  };
 
   dialog.addEventListener("close", () => { apiKey.value = ""; });
   providerChoice.addEventListener("change", () => editProvider(providerChoice.value));

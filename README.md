@@ -9,7 +9,7 @@
 
 [功能](#功能) · [界面预览](#界面预览) · [快速开始](#快速开始) · [模型设置](#模型设置)
 
-**Java 21 · Spring Boot · LangChain4j · Docker Compose**
+**Java 21 · Spring Boot · LangChain4j · Vue 3 · TypeScript · Python**
 
 </div>
 
@@ -20,6 +20,7 @@
 | 功能 | 你可以做什么 |
 | --- | --- |
 | **定制学习路径** | 从「准备 Java 后端面试」这样的目标出发。教练先了解你的基础和偏好，再生成可修改的学习大纲。 |
+| **期末备考** | 导入课件，粘贴真题并查找相关页。核对原文、关联页码后，可以按学习进度筛出能练的题。 |
 | **随时向教练提问** | 围绕当前知识点聊天。做题时可以要提示、质疑选项，也可以直接说「这题太抽象，换一道有具体例子的」。 |
 | **练习与作答反馈** | 做选择题、简答题和开放题。简答题支持等价表述，开放题按评分要点给出反馈。交卷后可以针对自己的答案继续追问。 |
 | **掌握度与间隔复习** | 在路径中查看各知识点的掌握进度。从「待复习」汇总页筛选已掌握且到期的知识点，点开就能练。 |
@@ -29,9 +30,11 @@
 
 ## 界面预览
 
+![期末备考，用题干查找课件并关联多页](docs/images/exam.png)
+
 ![学习路径和教练练习区，显示模块进度、当前练习题以及换题按钮](docs/images/coach.png)
 
-界面使用示例数据。手机端也可以查看学习路径、练习和复习。
+界面使用示例数据。[查看手机版学习空间](docs/images/mobile.png)。
 
 ## 快速开始
 
@@ -60,7 +63,14 @@ docker compose up -d --build
 
 ### 用 JDK 本地运行
 
-准备 JDK 21 并启动 Redis。如果要使用资料库，再启动 Milvus 及其依赖。
+准备 JDK 21 和 Node.js 24。首次运行或修改前端后，在项目根目录构建工作台。Docker 构建已包含这一步。
+
+```bash
+npm --prefix frontend ci
+npm --prefix frontend run build
+```
+
+教练对话需要 Redis。资料库向量索引需要 Milvus 及其依赖。单独使用期末备考可跳过这两项。
 
 ```bash
 docker compose up -d redis
@@ -81,6 +91,29 @@ Windows PowerShell
 ```
 
 前端由 Spring Boot 一起提供，浏览器访问 [http://localhost:8080](http://localhost:8080)。
+
+## 用一道真题开始备考
+
+1. 打开 [期末备考](http://localhost:8080/?view=exam)，导入有文字层的 PDF，或导入 [Python 工具](python/README.md) 从 PDF、PPTX 导出的 `.pages.json`。单个文件上限 20 MB。
+2. 粘贴题干，点 **用题干查找**。按当前课件中的关键词排序，暂无跨语言语义匹配。中英混用时，可以在右侧搜索框填入课件原词。点击 **查看全文** 核实出处。直接导入的 PDF 还可以点 **原 PDF** 跳到原页。
+3. 关联这道题涉及的所有页，保存到 **练习清单**。设置已学页数，勾选 **只看关联页全部学过的题**。每份课件有独立的进度和清单，题目需要手动录入与确认。
+
+备考页不调用模型。PDF 发送给当前 Spring Boot 应用临时解析，JSON 在浏览器中解析。内容、进度和题目存储在当前浏览器的 IndexedDB，按站点和文件名区分。更换端口、浏览器或清除站点数据会影响访问，请保留原文件。此功能不自动写入教练资料库。
+
+单独上传到资料库的新 PDF 会按物理页拆分并在检索上下文中标注页码。历史索引保持不变。如需为旧资料补上页码，请在新资料库重新导入原件。
+
+## 前端开发
+
+Vue 负责工作台、路径创建、备考、复习列表和资料库。现有大纲和教练保留在 `path-view.js`、`coach-learning.js`，通过 [workspace.ts](frontend/src/workspace.ts) 连接。Vite 构建到 Spring Boot 的 `static/desk/`，该目录不提交。直接用 Maven 打包前也请先构建前端。
+
+开发时保持 Java 服务运行，另开终端执行 `npm --prefix frontend run dev`，打开终端显示的地址。默认代理到 127.0.0.1 的 8080 端口，可用环境变量 `MASTERY_API` 指定完整后端地址。
+
+```bash
+npm --prefix frontend test
+# 浏览器测试使用 Playwright Chromium。已安装 Edge 时，可在 PowerShell 先设置 $env:CHROME_CHANNEL='msedge'
+npm --prefix frontend run test:e2e
+python -m unittest discover -s python
+```
 
 ## 模型设置
 

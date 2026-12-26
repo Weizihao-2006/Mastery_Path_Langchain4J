@@ -1,6 +1,7 @@
 package com.masterypath.learning.controller;
 
 import com.masterypath.learning.dto.DocumentView;
+import com.masterypath.learning.rag.DocumentTextExtractor;
 import com.masterypath.learning.rag.KnowledgeDocumentService;
 
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,13 @@ import java.util.List;
 public class KnowledgeDocumentController {
 
     private final KnowledgeDocumentService documentService;
+    private final DocumentTextExtractor extractor;
+
+    /** 备考页临时解析，独立于资料库、模型和向量索引。 */
+    @PostMapping(value = "/exam/pages", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public DocumentTextExtractor.ExtractedDocument pages(@RequestParam("file") MultipartFile file) {
+        return extractor.extract(file);
+    }
 
     @PostMapping(value = "/libraries/{libraryId}/documents",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

@@ -1,3 +1,12 @@
+# ---------- Vue desk ----------
+FROM node:24-alpine AS desk
+WORKDIR /workspace/frontend
+COPY frontend/package*.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+COPY src/main/resources/static ../src/main/resources/static
+RUN npm run build
+
 # ---------- build ----------
 FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /workspace
@@ -7,6 +16,7 @@ COPY pom.xml .
 RUN mvn -q -DskipTests dependency:go-offline
 
 COPY src ./src
+COPY --from=desk /workspace/src/main/resources/static/desk ./src/main/resources/static/desk
 RUN mvn -q -DskipTests package \
     && cp target/*.jar /workspace/app.jar
 

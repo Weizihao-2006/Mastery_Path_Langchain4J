@@ -197,8 +197,9 @@ class CoachApiTest {
 
     @Test
     void coachChatsBeforeAndAfterGradingAndReplacesOnlyTheCurrentQuestion() {
-        assertThat(rest.getForObject("/", String.class)).contains("/coach-learning.js", "教练学习")
+        assertThat(rest.getForObject("/", String.class)).contains("/coach-learning.js", "/path-view.js", "/desk/app.js")
                 .doesNotContain("function startLearning(");
+        assertThat(rest.getForObject("/path-view.js", String.class)).contains("教练学习");
         assertThat(rest.getForEntity("/coach-learning.js", String.class).getStatusCode()).isEqualTo(HttpStatus.OK);
         PathView path = rest.postForObject("/api/paths", Map.of("topic", "加法"), PathView.class);
         ModuleView module = rest.postForObject("/api/paths/" + path.id() + "/modules",

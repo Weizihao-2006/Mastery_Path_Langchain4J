@@ -31,3 +31,11 @@ logs/
 # Local scratch / temporary verification output
 .tmp-ui/
 .tmp/
+
+# Vue build and local exercise outputs
+node_modules/
+src/main/resources/static/desk/
+__pycache__/
+.venv/
+*.pages.json
+frontend/test-results/

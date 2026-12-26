@@ -10,8 +10,13 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
+import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * 从上传文件里抽取纯文本。支持 Markdown / TXT / PDF（文本型）。
@@ -34,19 +39,19 @@ public class DocumentTextExtractor {
         String filename = file.getOriginalFilename() == null
                 ? "document" : file.getOriginalFilename();
         String fileType = extension(filename);
-        String text = switch (fileType) {
-            case "md", "markdown", "txt" -> readText(file);
+        List<Page> pages = switch (fileType) {
+            case "md", "markdown", "txt" -> List.of(new Page(1, readText(file)));
             case "pdf" -> readPdf(file);
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "unsupported file type: " + fileType);
         };
-        if (text == null || text.isBlank()) {
+        if (pages.stream().allMatch(p -> p.text().isBlank())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "no extractable text; scanned PDFs need OCR first");
         }
         String title = filename.contains(".")
                 ? filename.substring(0, filename.lastIndexOf('.')) : filename;
-        return new ExtractedDocument(title, filename, fileType, text);
+        return new ExtractedDocument(title, filename, fileType, pages);
     }
 
     private static String readText(MultipartFile file) {
@@ -58,9 +63,22 @@ public class DocumentTextExtractor {
         }
     }
 
-    private static String readPdf(MultipartFile file) {
+    private static List<Page> readPdf(MultipartFile file) {
         try (PDDocument document = Loader.loadPDF(file.getBytes())) {
-            return new PDFTextStripper().getText(document);
+            // PDFBox skips pages with no content stream. Reserve their physical page numbers.
+            List<Page> pages = IntStream.rangeClosed(1, document.getNumberOfPages())
+                    .mapToObj(n -> new Page(n, "")).collect(Collectors.toCollection(ArrayList::new));
+            StringWriter buffer = new StringWriter();
+            new PDFTextStripper() {
+                @Override
+                protected void writePage() throws IOException {
+                    super.writePage();
+                    int number = getCurrentPageNo();
+                    pages.set(number - 1, new Page(number, buffer.toString().strip()));
+                    buffer.getBuffer().setLength(0);
+                }
+            }.writeText(document, buffer);
+            return pages;
         } catch (IOException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "cannot parse PDF: " + e.getMessage(), e);
@@ -77,6 +95,11 @@ public class DocumentTextExtractor {
         return dot < 0 ? "" : filename.substring(dot + 1).toLowerCase(Locale.ROOT);
     }
 
-    public record ExtractedDocument(String title, String filename, String fileType, String text) {
+    public record Page(int pageNumber, String text) {}
+
+    public record ExtractedDocument(String title, String filename, String fileType, List<Page> pages) {
+        public String text() {
+            return pages.stream().map(Page::text).collect(Collectors.joining("\n"));
+        }
     }
 }
